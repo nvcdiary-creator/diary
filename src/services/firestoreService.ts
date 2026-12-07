@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  documentId,
   doc,
   getDoc,
   getDocs,
@@ -14,7 +15,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
   BOOTSTRAP_ADMIN_EMAIL,
   getShakhaById,
@@ -30,7 +31,7 @@ import {
   WorkloadCategory,
   WorkloadEntry,
 } from '../types/nvc';
-import { getCurrentBsDate, addDaysBs, parseBsDate } from '../utils/nepaliBridge';
+import { parseBsDate } from '../utils/nepaliBridge';
 import {
   ALL_MINISTRIES,
   getAssignedMinistries,
@@ -662,246 +663,41 @@ export function isBootstrapAdminEmail(email?: string | null): boolean {
   return (email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
 }
 
-export async function seedSampleRecordsAdmin(adminProfile: StaffProfile): Promise<void> {
-  if (adminProfile.role !== 'admin') return;
-  const today = getCurrentBsDate();
-  const batch = writeBatch(db);
+export async function deleteSeededSampleRecordsAdmin(adminProfile: StaffProfile): Promise<void> {
+  if (adminProfile.role !== 'admin') {
+    throw new Error('नमूना तथ्याङ्क हटाउन प्रणाली प्रशासकको अनुमति आवश्यक छ।');
+  }
 
-  const sampleWorkloads: Array<{
-    daysAgo: number;
-    mahashakhaId: string;
-    shakhaId: string;
-    officerName: string;
-    category: WorkloadCategory;
-    investigationStage: string;
-    subject: string;
-    ministry: string;
-    province: number;
-    district: string;
-    municipality: string;
-    taskCount: number;
-    durationMinutes: number;
-  }> = [
-    {
-      daysAgo: 0,
-      mahashakhaId: 'mahashakha_1',
-      shakhaId: 'shakha_1_d',
-      officerName: 'रामशरण अधिकारी',
-      category: 'complaint_investigation',
-      investigationStage: 'memo_decision',
-      subject: 'स्थानीय तह खरिद प्रक्रिया छानविन सम्बन्धी टिप्पणी पेश',
-      ministry: 'भूमि व्यवस्था, सहकारी, सङ्घीय मामिला तथा सामान्य प्रशासन मन्त्रालय',
-      province: 3,
-      district: 'काठमाडौं',
-      municipality: 'काठमाडौं',
-      taskCount: 3,
-      durationMinutes: 210,
-    },
-    {
-      daysAgo: 1,
-      mahashakhaId: 'mahashakha_2',
-      shakhaId: 'shakha_2_a',
-      officerName: 'ई. सुमित्रा श्रेष्ठ',
-      category: 'technical_audit',
-      investigationStage: '',
-      subject: 'सडक कालोपत्रे गुणस्तर तथा प्रयोगशाला नमुना परीक्षण प्रतिवेदन',
-      ministry: 'पूर्वाधार विकास मन्त्रालय',
-      province: 4,
-      district: 'कास्की',
-      municipality: 'पोखरा लेखनाथ',
-      taskCount: 2,
-      durationMinutes: 300,
-    },
-    {
-      daysAgo: 2,
-      mahashakhaId: 'mahashakha_1',
-      shakhaId: 'shakha_1_a',
-      officerName: 'कपिलदेव पाण्डे',
-      category: 'office_monitoring',
-      investigationStage: '',
-      subject: 'जिल्ला प्रशासन तथा मालपोत कार्यालयको सेवा प्रवाह छड्के अनुगमन',
-      ministry: 'गृह मन्त्रालय',
-      province: 5,
-      district: 'रुपन्देही',
-      municipality: 'बुटवल',
-      taskCount: 4,
-      durationMinutes: 240,
-    },
-    {
-      daysAgo: 4,
-      mahashakhaId: 'mahashakha_1',
-      shakhaId: 'shakha_1_g',
-      officerName: 'सरिता पोखरेल',
-      category: 'correspondence',
-      investigationStage: 'implementation_followup',
-      subject: 'निर्णय कार्यान्वयनको प्रगति विवरण माग सम्बन्धी पत्राचार',
-      ministry: 'शिक्षा तथा खेलकुद मन्त्रालय',
-      province: 1,
-      district: 'मोरङ',
-      municipality: 'विराटनगर',
-      taskCount: 6,
-      durationMinutes: 180,
-    },
-    {
-      daysAgo: 6,
-      mahashakhaId: 'mahashakha_3',
-      shakhaId: 'shakha_3_a',
-      officerName: 'प्र.नि. महेन्द्र थापा',
-      category: 'meeting_prep',
-      investigationStage: 'minute_prep',
-      subject: 'उजुरी छानविन समितिको बैठक तथा माइन्युट तयारी',
-      ministry: 'स्वास्थ्य तथा खाद्य स्वच्छता मन्त्रालय',
-      province: 2,
-      district: 'धनुषा',
-      municipality: 'जनकपुरधाम',
-      taskCount: 2,
-      durationMinutes: 150,
-    },
+  const sampleCollections = [
+    { path: 'workloadEntries', prefix: 'sample_wl_' },
+    { path: 'complaintLogs', prefix: 'sample_cmp_' },
   ];
 
-  sampleWorkloads.forEach((item, idx) => {
-    const bsDate = addDaysBs(today, -item.daysAgo);
-    const p = parseBsDate(bsDate);
-    const ref = doc(db, 'workloadEntries', `sample_wl_${Date.now()}_${idx}`);
-    batch.set(ref, {
-      officerId: auth.currentUser?.uid || adminProfile.uid,
-      officerName: item.officerName,
-      mahashakhaId: item.mahashakhaId,
-      shakhaId: item.shakhaId,
-      bsDate,
-      bsYear: p.year,
-      bsMonth: p.month,
-      bsDay: p.day,
-      category: item.category,
-      investigationStage: item.investigationStage,
-      subject: item.subject,
-      ministry: item.ministry,
-      province: item.province,
-      district: item.district,
-      municipality: item.municipality,
-      taskCount: item.taskCount,
-      durationMinutes: item.durationMinutes,
-      remarks: 'प्रणालीद्वारा प्रविष्ट नमूना कार्यविवरण',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  });
+  for (const { path, prefix } of sampleCollections) {
+    while (true) {
+      let sampleDocs;
+      try {
+        sampleDocs = await getDocs(
+          query(
+            collection(db, path),
+            where(documentId(), '>=', prefix),
+            where(documentId(), '<', `${prefix}\uf8ff`),
+            limit(450)
+          )
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
 
-  const sampleComplaints: Array<{
-    daysAgo: number;
-    mahashakhaId: string;
-    shakhaId: string;
-    officerName: string;
-    ministry: string;
-    province: number;
-    district: string;
-    municipality: string;
-    receivedCount: number;
-    disposedCount: number;
-    stage: ComplaintStage;
-    subject: string;
-  }> = [
-    {
-      daysAgo: 0,
-      mahashakhaId: 'mahashakha_1',
-      shakhaId: 'shakha_1_b',
-      officerName: 'निर्मला भट्टराई',
-      ministry: 'कोशी प्रदेश',
-      province: 1,
-      district: 'झापा',
-      municipality: 'बिर्तामोड',
-      receivedCount: 14,
-      disposedCount: 6,
-      stage: 'entry',
-      subject: 'पूर्वाधार र अनुदान वितरण सम्बन्धी दैनिक उजुरी दर्ता',
-    },
-    {
-      daysAgo: 2,
-      mahashakhaId: 'mahashakha_1',
-      shakhaId: 'shakha_1_d',
-      officerName: 'रामशरण अधिकारी',
-      ministry: 'बागमती प्रदेश',
-      province: 3,
-      district: 'काठमाडौं',
-      municipality: 'काठमाडौं',
-      receivedCount: 18,
-      disposedCount: 11,
-      stage: 'memo_decision',
-      subject: 'सामुदायिक विद्यालय तथा कार्यालय व्यवस्थापन उजुरी फर्छ्यौट',
-    },
-    {
-      daysAgo: 5,
-      mahashakhaId: 'mahashakha_2',
-      shakhaId: 'shakha_2_b',
-      officerName: 'ई. विक्रम कार्की',
-      ministry: 'कर्णाली प्रदेश',
-      province: 6,
-      district: 'सुर्खेत',
-      municipality: 'वीरेन्द्रनगर',
-      receivedCount: 9,
-      disposedCount: 4,
-      stage: 'correspondence',
-      subject: 'खानेपानी आयोजना प्राविधिक छानविन पत्राचार',
-    },
-    {
-      daysAgo: 8,
-      mahashakhaId: 'mahashakha_1',
-      shakhaId: 'shakha_1_e',
-      officerName: 'लक्ष्मण रेग्मी',
-      ministry: 'सुदूर पश्चिम प्रदेश',
-      province: 7,
-      district: 'कैलाली',
-      municipality: 'धनगढी',
-      receivedCount: 11,
-      disposedCount: 7,
-      stage: 'implementation_letter',
-      subject: 'निर्णय कार्यान्वयन सम्बन्धी कानूनी राय तथा पत्र प्रेषण',
-    },
-    {
-      daysAgo: 10,
-      mahashakhaId: 'mahashakha_2',
-      shakhaId: 'shakha_2_a',
-      officerName: 'ई. सुमित्रा श्रेष्ठ',
-      ministry: 'लुम्बिनी प्रदेश',
-      province: 5,
-      district: 'दाङ',
-      municipality: 'घोराही',
-      receivedCount: 12,
-      disposedCount: 9,
-      stage: 'meeting_submit',
-      subject: 'भवन निर्माण गुणस्तर छानविन बैठक पेश',
-    },
-  ];
+      if (sampleDocs.empty) break;
 
-  sampleComplaints.forEach((item, idx) => {
-    const bsDate = addDaysBs(today, -item.daysAgo);
-    const p = parseBsDate(bsDate);
-    const ref = doc(db, 'complaintLogs', `sample_cmp_${Date.now()}_${idx}`);
-    batch.set(ref, {
-      officerId: auth.currentUser?.uid || adminProfile.uid,
-      officerName: item.officerName,
-      mahashakhaId: item.mahashakhaId,
-      shakhaId: item.shakhaId,
-      bsDate,
-      bsYear: p.year,
-      bsMonth: p.month,
-      bsDay: p.day,
-      ministry: item.ministry,
-      province: item.province,
-      district: item.district,
-      municipality: item.municipality,
-      receivedCount: item.receivedCount,
-      disposedCount: item.disposedCount,
-      stage: item.stage,
-      subject: item.subject,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  });
-
-  try {
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'workloadEntries');
+      const batch = writeBatch(db);
+      sampleDocs.docs.forEach((sampleDoc) => batch.delete(sampleDoc.ref));
+      try {
+        await batch.commit();
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      }
+    }
   }
 }

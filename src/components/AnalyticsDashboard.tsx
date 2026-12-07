@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Database, Filter } from 'lucide-react';
+import { Filter } from 'lucide-react';
 import {
   COMPLAINT_STAGES,
   FISCAL_QUARTERS,
@@ -10,7 +10,6 @@ import {
   getMahashakhaById,
   getShakhaById,
 } from '../constants/orgStructure';
-import { seedSampleRecordsAdmin } from '../services/firestoreService';
 import {
   ComplaintLog,
   StaffProfile,
@@ -64,7 +63,6 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
   const [heatmapMode, setHeatmapMode] = useState<'calendar' | 'matrix'>('calendar');
   const [hoveredCell, setHoveredCell] = useState<string | null>(null);
-  const [seeding, setSeeding] = useState(false);
 
   const availableShakhas = useMemo(() => {
     if (profile.role === 'mahashakha') {
@@ -312,16 +310,6 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     return Array.from(byOfficer.values());
   }, [scopedWorkloads]);
 
-  const handleSeedDemo = async () => {
-    setSeeding(true);
-    try {
-      await seedSampleRecordsAdmin(profile);
-      await onRefresh();
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const scopeDescriptor =
     profile.role === 'admin'
       ? 'सम्पूर्ण केन्द्र (३ महाशाखा · १३ शाखा)'
@@ -343,18 +331,6 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {profile.role === 'admin' && (
-            <button
-              type="button"
-              onClick={handleSeedDemo}
-              disabled={seeding}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2942] bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap"
-            >
-              <Database className="w-3.5 h-3.5" />
-              {seeding ? 'तथ्याङ्क थपिँदै...' : 'नमूना तथ्याङ्क थप्नुहोस्'}
-            </button>
-          )}
-
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md">
             {GRANULARITY_LABELS.map((g) => (
               <button

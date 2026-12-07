@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import {
   BarChart3,
@@ -16,6 +16,7 @@ import { auth, googleProvider } from './firebase';
 import { ROLE_LABELS, getShakhaById } from './constants/orgStructure';
 import {
   bootstrapAdminProfile,
+  deleteSeededSampleRecordsAdmin,
   findPendingInviteByEmail,
   getStaffProfile,
   isBootstrapAdminEmail,
@@ -58,11 +59,17 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [emblemError, setEmblemError] = useState(false);
+  const sampleRecordsCleaned = useRef(false);
 
   const loadScopedData = useCallback(async (userProfile: StaffProfile) => {
     if (userProfile.status !== 'active') return;
     setDataLoading(true);
     try {
+      if (userProfile.role === 'admin' && !sampleRecordsCleaned.current) {
+        await deleteSeededSampleRecordsAdmin(userProfile);
+        sampleRecordsCleaned.current = true;
+      }
+
       const [staff, wl, cmp] = await Promise.all([
         listScopedStaff(userProfile),
         listScopedWorkloadEntries(userProfile),
@@ -90,6 +97,7 @@ export default function App() {
       setFirebaseUser(user);
       setAuthError(null);
       if (!user) {
+        sampleRecordsCleaned.current = false;
         setProfile(null);
         setPendingInvite(null);
         setNeedsOnboarding(false);
@@ -127,6 +135,15 @@ export default function App() {
     });
     return unsub;
   }, [loadScopedData]);
+
+  useEffect(() => {
+    if (
+      profile?.role === 'admin' &&
+      (activeTab === 'workload' || activeTab === 'complaints')
+    ) {
+      setActiveTab('dashboard');
+    }
+  }, [profile?.role, activeTab]);
 
   const handleSignIn = async () => {
     setAuthLoading(true);
@@ -237,13 +254,13 @@ export default function App() {
       id: 'workload',
       label: 'दैनिक कार्य प्रविष्टि',
       icon: <ClipboardList className="w-4 h-4" />,
-      show: true,
+      show: profile.role !== 'admin',
     },
     {
       id: 'complaints',
       label: 'उजुरी दर्ता / फर्छ्यौट',
       icon: <FileWarning className="w-4 h-4" />,
-      show: true,
+      show: profile.role !== 'admin',
     },
     {
       id: 'hierarchy',
@@ -410,7 +427,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            {activeTab !== 'workload' && (
+            {profile.role !== 'admin' && activeTab !== 'workload' && (
               <button
                 type="button"
                 onClick={() => setActiveTab('workload')}
@@ -424,6 +441,14 @@ export default function App() {
         </header>
 
         <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+          {authError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800"
+            >
+              {authError}
+            </div>
+          )}
           {dataLoading && workloads.length === 0 && complaints.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-lg p-10 text-center text-sm text-slate-500">
               तथ्याङ्क लोड हुँदैछ...
@@ -440,7 +465,7 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'workload' && (
+              {activeTab === 'workload' && profile.role !== 'admin' && (
                 <WorkloadEntryView
                   profile={profile}
                   entries={workloads}
@@ -448,7 +473,7 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'complaints' && (
+              {activeTab === 'complaints' && profile.role !== 'admin' && (
                 <ComplaintLedgerView
                   profile={profile}
                   logs={complaints}
