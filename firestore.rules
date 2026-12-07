@@ -1,0 +1,482 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Primitive Helpers
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasProfile() {
+      return exists(/databases/$(database)/documents/staffProfiles/$(request.auth.uid));
+    }
+
+    function callerProfile() {
+      return get(/databases/$(database)/documents/staffProfiles/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn() && hasProfile() && callerProfile().status == 'active';
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'nvcdiary@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (hasProfile() && callerProfile().role == 'admin' && callerProfile().status == 'active')
+      );
+    }
+
+    function isValidRole(role) {
+      return role in ['admin', 'mahashakha', 'shakha', 'officer'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['active', 'inactive'];
+    }
+
+    function isValidBsDate(d) {
+      return d is string && d.size() == 10 && d.matches('^208[0-9]-[0-1][0-9]-[0-3][0-9]$');
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'office_monitoring',
+        'complaint_investigation',
+        'report_writing',
+        'meeting_prep',
+        'correspondence',
+        'technical_audit',
+        'other'
+      ];
+    }
+
+    function isValidComplaintStage(stage) {
+      return stage in [
+        'entry',
+        'meeting_submit',
+        'minute_prep',
+        'correspondence',
+        'memo_decision',
+        'implementation_letter',
+        'implementation_followup'
+      ];
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStaffProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'designation', 'role', 'mahashakhaId', 'shakhaId',
+          'supervisorId', 'supervisorName', 'assignedMinistry', 'assignedProvince',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'designation', 'role', 'mahashakhaId', 'shakhaId',
+          'supervisorId', 'supervisorName', 'assignedMinistry', 'assignedProvince',
+          'status', 'inviteId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 100 &&
+        isValidRole(data.role) &&
+        isValidId(data.mahashakhaId) && data.mahashakhaId.size() <= 40 &&
+        isValidId(data.shakhaId) && data.shakhaId.size() <= 40 &&
+        data.supervisorId is string && data.supervisorId.size() <= 128 &&
+        data.supervisorName is string && data.supervisorName.size() <= 120 &&
+        data.assignedMinistry is string && data.assignedMinistry.size() <= 160 &&
+        data.assignedProvince is number && data.assignedProvince >= 0 && data.assignedProvince <= 7 &&
+        isValidStatus(data.status) &&
+        (!('inviteId' in data) || (data.inviteId is string && data.inviteId.size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserInvite(data) {
+      return data.keys().hasAll([
+          'email', 'fullName', 'designation', 'role', 'mahashakhaId', 'shakhaId',
+          'assignedMinistry', 'assignedProvince', 'status', 'claimedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'email', 'fullName', 'designation', 'role', 'mahashakhaId', 'shakhaId',
+          'assignedMinistry', 'assignedProvince', 'status', 'claimedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 100 &&
+        isValidRole(data.role) &&
+        isValidId(data.mahashakhaId) && data.mahashakhaId.size() <= 40 &&
+        isValidId(data.shakhaId) && data.shakhaId.size() <= 40 &&
+        data.assignedMinistry is string && data.assignedMinistry.size() <= 160 &&
+        data.assignedProvince is number && data.assignedProvince >= 0 && data.assignedProvince <= 7 &&
+        isValidStatus(data.status) &&
+        data.claimedByUid is string && data.claimedByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShakhaLeader(data) {
+      return data.keys().hasAll([
+          'shakhaId', 'mahashakhaId', 'chiefUid', 'chiefName', 'chiefDesignation', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'shakhaId', 'mahashakhaId', 'chiefUid', 'chiefName', 'chiefDesignation', 'updatedAt'
+        ]) &&
+        isValidId(data.shakhaId) && data.shakhaId.size() <= 40 &&
+        isValidId(data.mahashakhaId) && data.mahashakhaId.size() <= 40 &&
+        data.chiefUid is string && data.chiefUid.size() <= 128 &&
+        data.chiefName is string && data.chiefName.size() <= 120 &&
+        data.chiefDesignation is string && data.chiefDesignation.size() <= 100 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkloadEntry(data) {
+      return data.keys().hasAll([
+          'officerId', 'officerName', 'mahashakhaId', 'shakhaId',
+          'bsDate', 'bsYear', 'bsMonth', 'bsDay',
+          'category', 'investigationStage', 'subject',
+          'ministry', 'province', 'district', 'municipality',
+          'taskCount', 'durationMinutes', 'remarks',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'officerId', 'officerName', 'mahashakhaId', 'shakhaId',
+          'bsDate', 'bsYear', 'bsMonth', 'bsDay',
+          'category', 'investigationStage', 'subject',
+          'ministry', 'province', 'district', 'municipality',
+          'taskCount', 'durationMinutes', 'remarks',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.officerId) &&
+        data.officerName is string && data.officerName.size() >= 1 && data.officerName.size() <= 120 &&
+        isValidId(data.mahashakhaId) && data.mahashakhaId.size() <= 40 &&
+        isValidId(data.shakhaId) && data.shakhaId.size() <= 40 &&
+        isValidBsDate(data.bsDate) &&
+        data.bsYear is number && data.bsYear >= 2080 && data.bsYear <= 2090 &&
+        data.bsMonth is number && data.bsMonth >= 1 && data.bsMonth <= 12 &&
+        data.bsDay is number && data.bsDay >= 1 && data.bsDay <= 32 &&
+        isValidCategory(data.category) &&
+        data.investigationStage is string && data.investigationStage.size() <= 60 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 300 &&
+        data.ministry is string && data.ministry.size() <= 160 &&
+        data.province is number && data.province >= 0 && data.province <= 7 &&
+        data.district is string && data.district.size() <= 80 &&
+        data.municipality is string && data.municipality.size() <= 100 &&
+        data.taskCount is number && data.taskCount >= 1 && data.taskCount <= 10000 &&
+        data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 1440 &&
+        data.remarks is string && data.remarks.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidComplaintLog(data) {
+      return data.keys().hasAll([
+          'officerId', 'officerName', 'mahashakhaId', 'shakhaId',
+          'bsDate', 'bsYear', 'bsMonth', 'bsDay',
+          'ministry', 'province', 'district', 'municipality',
+          'receivedCount', 'disposedCount', 'stage', 'subject',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'officerId', 'officerName', 'mahashakhaId', 'shakhaId',
+          'bsDate', 'bsYear', 'bsMonth', 'bsDay',
+          'ministry', 'province', 'district', 'municipality',
+          'receivedCount', 'disposedCount', 'stage', 'subject',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.officerId) &&
+        data.officerName is string && data.officerName.size() >= 1 && data.officerName.size() <= 120 &&
+        isValidId(data.mahashakhaId) && data.mahashakhaId.size() <= 40 &&
+        isValidId(data.shakhaId) && data.shakhaId.size() <= 40 &&
+        isValidBsDate(data.bsDate) &&
+        data.bsYear is number && data.bsYear >= 2080 && data.bsYear <= 2090 &&
+        data.bsMonth is number && data.bsMonth >= 1 && data.bsMonth <= 12 &&
+        data.bsDay is number && data.bsDay >= 1 && data.bsDay <= 32 &&
+        data.ministry is string && data.ministry.size() <= 160 &&
+        data.province is number && data.province >= 0 && data.province <= 7 &&
+        data.district is string && data.district.size() <= 80 &&
+        data.municipality is string && data.municipality.size() <= 100 &&
+        data.receivedCount is number && data.receivedCount >= 0 && data.receivedCount <= 5000 &&
+        data.disposedCount is number && data.disposedCount >= 0 && data.disposedCount <= 5000 &&
+        (data.receivedCount > 0 || data.disposedCount > 0) &&
+        isValidComplaintStage(data.stage) &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collections
+    // =========================================================================
+
+    // 1. Admins marker collection
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isValidAdminMarker(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || (isOwner(userId) && request.auth.token.email == 'nvcdiary@gmail.com'));
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 2. Staff organizational profiles (No PII)
+    match /staffProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (
+        isAdmin() ||
+        isOwner(userId) ||
+        (isActiveUser() && callerProfile().role == 'mahashakha' && existing().mahashakhaId == callerProfile().mahashakhaId) ||
+        (isActiveUser() && callerProfile().role == 'shakha' && existing().shakhaId == callerProfile().shakhaId) ||
+        (isActiveUser() && callerProfile().role == 'officer' && existing().shakhaId == callerProfile().shakhaId && existing().role == 'shakha')
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        (isActiveUser() && callerProfile().role == 'mahashakha' && resource.data.mahashakhaId == callerProfile().mahashakhaId) ||
+        (isActiveUser() && callerProfile().role == 'shakha' && resource.data.shakhaId == callerProfile().shakhaId) ||
+        (isActiveUser() && resource.data.uid == request.auth.uid)
+      );
+
+      allow create: if isVerified() && isValidId(userId) && isValidStaffProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(userId) && incoming().uid == request.auth.uid && (
+              // Path A: Self-registration as officer only
+              (incoming().role == 'officer' && incoming().status == 'active' && !('inviteId' in incoming())) ||
+              // Path B: Claiming a verified admin-issued invite
+              (
+                'inviteId' in incoming() &&
+                isValidId(incoming().inviteId) &&
+                exists(/databases/$(database)/documents/userInvites/$(incoming().inviteId)) &&
+                get(/databases/$(database)/documents/userInvites/$(incoming().inviteId)).data.claimedByUid == '' &&
+                get(/databases/$(database)/documents/userInvites/$(incoming().inviteId)).data.email == request.auth.token.email &&
+                get(/databases/$(database)/documents/userInvites/$(incoming().inviteId)).data.role == incoming().role &&
+                get(/databases/$(database)/documents/userInvites/$(incoming().inviteId)).data.mahashakhaId == incoming().mahashakhaId &&
+                get(/databases/$(database)/documents/userInvites/$(incoming().inviteId)).data.shakhaId == incoming().shakhaId &&
+                get(/databases/$(database)/documents/userInvites/$(incoming().inviteId)).data.status == incoming().status
+              )
+            )
+          )
+        );
+
+      allow update: if isVerified() && isValidId(userId) && isValidStaffProfile(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().uid == existing().uid && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            existing().status == 'active' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'designation', 'assignedMinistry', 'assignedProvince', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 3. Isolated PII (email)
+    match /userPrivate/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isValidUserPrivate(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isOwner(userId) && incoming().uid == request.auth.uid && incoming().email == request.auth.token.email));
+      allow update: if isVerified() && isValidId(userId) && isValidUserPrivate(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().uid == existing().uid &&
+        (isAdmin() || (isOwner(userId) && incoming().email == request.auth.token.email));
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 4. Admin-managed user invites
+    match /userInvites/{inviteId} {
+      allow get: if isSignedIn() && isValidId(inviteId) && (
+        isAdmin() ||
+        (isVerified() && existing().email == request.auth.token.email)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        (isVerified() && resource.data.email == request.auth.token.email)
+      );
+      allow create: if isAdmin() && isValidId(inviteId) && isValidUserInvite(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(inviteId) && isValidUserInvite(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().email == request.auth.token.email &&
+            existing().claimedByUid == '' &&
+            incoming().claimedByUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['claimedByUid', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(inviteId);
+    }
+
+    // 5. Shakha Leaders directory (non-PII, resolves supervisor automatically)
+    match /shakhaLeaders/{shakhaId} {
+      allow get: if isSignedIn() && isValidId(shakhaId);
+      allow list: if isSignedIn() && resource.data.shakhaId != '';
+      allow create, update: if isAdmin() && isValidId(shakhaId) && isValidShakhaLeader(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().shakhaId == shakhaId;
+      allow delete: if isAdmin() && isValidId(shakhaId);
+    }
+
+    // 6. Workload Entries
+    match /workloadEntries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && (
+        isAdmin() ||
+        (isActiveUser() && existing().officerId == request.auth.uid) ||
+        (isActiveUser() && callerProfile().role == 'shakha' && existing().shakhaId == callerProfile().shakhaId) ||
+        (isActiveUser() && callerProfile().role == 'mahashakha' && existing().mahashakhaId == callerProfile().mahashakhaId)
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        (isActiveUser() && resource.data.officerId == request.auth.uid) ||
+        (isActiveUser() && callerProfile().role == 'shakha' && resource.data.shakhaId == callerProfile().shakhaId) ||
+        (isActiveUser() && callerProfile().role == 'mahashakha' && resource.data.mahashakhaId == callerProfile().mahashakhaId)
+      );
+
+      allow create: if isVerified() && isValidId(entryId) && isValidWorkloadEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveUser() &&
+            incoming().officerId == request.auth.uid &&
+            incoming().mahashakhaId == callerProfile().mahashakhaId &&
+            incoming().shakhaId == callerProfile().shakhaId
+          )
+        );
+
+      allow update: if isVerified() && isValidId(entryId) && isValidWorkloadEntry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().officerId == existing().officerId && (
+          isAdmin() ||
+          (
+            isActiveUser() &&
+            existing().officerId == request.auth.uid &&
+            incoming().mahashakhaId == existing().mahashakhaId &&
+            incoming().shakhaId == existing().shakhaId &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'officerName', 'bsDate', 'bsYear', 'bsMonth', 'bsDay',
+              'category', 'investigationStage', 'subject',
+              'ministry', 'province', 'district', 'municipality',
+              'taskCount', 'durationMinutes', 'remarks', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(entryId) && (
+        isAdmin() ||
+        (isActiveUser() && existing().officerId == request.auth.uid)
+      );
+    }
+
+    // 7. Complaint Receipt & Disposal Logs
+    match /complaintLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (
+        isAdmin() ||
+        (isActiveUser() && existing().officerId == request.auth.uid) ||
+        (isActiveUser() && callerProfile().role == 'shakha' && existing().shakhaId == callerProfile().shakhaId) ||
+        (isActiveUser() && callerProfile().role == 'mahashakha' && existing().mahashakhaId == callerProfile().mahashakhaId)
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        (isActiveUser() && resource.data.officerId == request.auth.uid) ||
+        (isActiveUser() && callerProfile().role == 'shakha' && resource.data.shakhaId == callerProfile().shakhaId) ||
+        (isActiveUser() && callerProfile().role == 'mahashakha' && resource.data.mahashakhaId == callerProfile().mahashakhaId)
+      );
+
+      allow create: if isVerified() && isValidId(logId) && isValidComplaintLog(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveUser() &&
+            incoming().officerId == request.auth.uid &&
+            incoming().mahashakhaId == callerProfile().mahashakhaId &&
+            incoming().shakhaId == callerProfile().shakhaId
+          )
+        );
+
+      allow update: if isVerified() && isValidId(logId) && isValidComplaintLog(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().officerId == existing().officerId && (
+          isAdmin() ||
+          (
+            isActiveUser() &&
+            existing().officerId == request.auth.uid &&
+            incoming().mahashakhaId == existing().mahashakhaId &&
+            incoming().shakhaId == existing().shakhaId &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'officerName', 'bsDate', 'bsYear', 'bsMonth', 'bsDay',
+              'ministry', 'province', 'district', 'municipality',
+              'receivedCount', 'disposedCount', 'stage', 'subject', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(logId) && (
+        isAdmin() ||
+        (isActiveUser() && existing().officerId == request.auth.uid)
+      );
+    }
+
+  }
+}

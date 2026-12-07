@@ -1,0 +1,497 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Marks a verified user UID as a system administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "StaffProfile": {
+      "title": "StaffProfile",
+      "description": "Non-PII organizational profile and RBAC metadata for an officer, shakha chief, mahashakha chief, or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "designation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "mahashakha", "shakha", "officer"]
+        },
+        "mahashakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "supervisorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "supervisorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "assignedMinistry": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "assignedProvince": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "inviteId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "designation",
+        "role",
+        "mahashakhaId",
+        "shakhaId",
+        "supervisorId",
+        "supervisorName",
+        "assignedMinistry",
+        "assignedProvince",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Strictly isolated PII record (email) readable only by the owner or an admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "UserInvite": {
+      "title": "UserInvite",
+      "description": "Admin-provisioned user invitation allowing role, division, section, and status pre-assignment.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "designation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "mahashakha", "shakha", "officer"]
+        },
+        "mahashakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assignedMinistry": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "assignedProvince": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "claimedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "fullName",
+        "designation",
+        "role",
+        "mahashakhaId",
+        "shakhaId",
+        "assignedMinistry",
+        "assignedProvince",
+        "status",
+        "claimedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShakhaLeader": {
+      "title": "ShakhaLeader",
+      "description": "Publicly resolvable Shakha Chief reference (no PII) for automatic supervisor assignment during onboarding.",
+      "type": "object",
+      "properties": {
+        "shakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mahashakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chiefUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "chiefName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "chiefDesignation": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "shakhaId",
+        "mahashakhaId",
+        "chiefUid",
+        "chiefName",
+        "chiefDesignation",
+        "updatedAt"
+      ]
+    },
+    "WorkloadEntry": {
+      "title": "WorkloadEntry",
+      "description": "Daily task execution log with BS date, category, investigation stage, count, duration, and geographic/ministry target.",
+      "type": "object",
+      "properties": {
+        "officerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "officerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mahashakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bsDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^208[0-9]-[0-1][0-9]-[0-3][0-9]$"
+        },
+        "bsYear": {
+          "type": "number"
+        },
+        "bsMonth": {
+          "type": "number"
+        },
+        "bsDay": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "office_monitoring",
+            "complaint_investigation",
+            "report_writing",
+            "meeting_prep",
+            "correspondence",
+            "technical_audit",
+            "other"
+          ]
+        },
+        "investigationStage": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "ministry": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "province": {
+          "type": "number"
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "municipality": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "taskCount": {
+          "type": "number"
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "officerId",
+        "officerName",
+        "mahashakhaId",
+        "shakhaId",
+        "bsDate",
+        "bsYear",
+        "bsMonth",
+        "bsDay",
+        "category",
+        "investigationStage",
+        "subject",
+        "ministry",
+        "province",
+        "district",
+        "municipality",
+        "taskCount",
+        "durationMinutes",
+        "remarks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ComplaintLog": {
+      "title": "ComplaintLog",
+      "description": "Daily complaint receipt and disposal ledger tracking pending complaint balance across ministries, provinces, and stages.",
+      "type": "object",
+      "properties": {
+        "officerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "officerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mahashakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shakhaId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bsDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^208[0-9]-[0-1][0-9]-[0-3][0-9]$"
+        },
+        "bsYear": {
+          "type": "number"
+        },
+        "bsMonth": {
+          "type": "number"
+        },
+        "bsDay": {
+          "type": "number"
+        },
+        "ministry": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "province": {
+          "type": "number"
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "municipality": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "receivedCount": {
+          "type": "number"
+        },
+        "disposedCount": {
+          "type": "number"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "entry",
+            "meeting_submit",
+            "minute_prep",
+            "correspondence",
+            "memo_decision",
+            "implementation_letter",
+            "implementation_followup"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "officerId",
+        "officerName",
+        "mahashakhaId",
+        "shakhaId",
+        "bsDate",
+        "bsYear",
+        "bsMonth",
+        "bsDay",
+        "ministry",
+        "province",
+        "district",
+        "municipality",
+        "receivedCount",
+        "disposedCount",
+        "stage",
+        "subject",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Administrator marker documents"
+    },
+    "/staffProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/StaffProfile" },
+      "description": "Non-PII staff organizational profiles scoped by 4-tier RBAC"
+    },
+    "/userPrivate/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Isolated PII records containing user email addresses"
+    },
+    "/userInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/UserInvite" },
+      "description": "Admin-created user invites with pre-assigned role, division, section, and status"
+    },
+    "/shakhaLeaders/{shakhaId}": {
+      "schema": { "$ref": "#/entities/ShakhaLeader" },
+      "description": "Current section chief per Shakha for supervisor auto-resolution"
+    },
+    "/workloadEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/WorkloadEntry" },
+      "description": "Daily workload logs by officers"
+    },
+    "/complaintLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ComplaintLog" },
+      "description": "Daily complaint receipt and disposal records"
+    }
+  }
+}
