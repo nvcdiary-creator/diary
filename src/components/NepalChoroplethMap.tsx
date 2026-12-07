@@ -229,7 +229,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h3 className="text-sm font-bold text-slate-900">
-            नेपाल जिल्लागत कार्यबोझ तथा उजुरी नक्सा (GeoJSON Choropleth Map)
+            जिल्लागत कार्यबोझ तथा उजुरी नक्सा
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             ७७ जिल्लाको भौगोलिक घनत्व र प्रदेशगत कार्यसम्पादन अवस्था (जिल्लामा क्लिक गरी विस्तृत हेर्नुहोस्)
@@ -355,7 +355,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
               </div>
               <span>उच्च ({toNepaliDigits(maxVal)})</span>
             </div>
-            <span>GeoJSON ७७ जिल्ला · अक्षांश/देशान्तर आधारित</span>
+            <span>७७ जिल्ला · अक्षांश/देशान्तर आधारित</span>
           </div>
         </div>
 

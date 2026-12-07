@@ -151,7 +151,15 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'लग-इन प्रक्रिया असफल भयो।');
+      const errorCode =
+        typeof err === 'object' && err !== null && 'code' in err ? err.code : null;
+      setAuthError(
+        errorCode === 'auth/unauthorized-domain'
+          ? `यो साइटको डोमेन (${window.location.hostname}) Firebase Authentication मा अधिकृत छैन। Firebase Console को diary-d9e25 → Authentication → Settings → Authorized domains मा यो hostname थप्नुहोस्।`
+          : err instanceof Error
+          ? err.message
+          : 'लग-इन प्रक्रिया असफल भयो।'
+      );
     } finally {
       setAuthLoading(false);
     }

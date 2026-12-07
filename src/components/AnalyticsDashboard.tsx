@@ -326,7 +326,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900">कार्यबोझ तथा उजुरी विश्लेषण ड्यासबोर्ड</h2>
           <p className="text-xs text-slate-600 mt-0.5">
-            पहुँच क्षेत्र: <span className="font-semibold text-[#0F2942]">{scopeDescriptor}</span>
+            पहुँच: <span className="font-semibold text-[#0F2942]">{scopeDescriptor}</span>
           </p>
         </div>
 
