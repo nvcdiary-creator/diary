@@ -2,8 +2,8 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Noto Sans Devanagari', ui-monospace, monospace;
+    --font-sans: 'Plus Jakarta Sans', 'Mukta', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Mukta', ui-monospace, monospace;
   }
 
   body {
