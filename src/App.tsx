@@ -148,8 +148,8 @@ export default function App() {
     fullName: string;
     designation: string;
     shakhaId: string;
-    assignedMinistry: string;
-    assignedProvince: number;
+    assignedMinistries: string[];
+    assignedProvinces: number[];
   }) => {
     if (!firebaseUser) return;
     const created = await registerUserProfile({
@@ -158,8 +158,8 @@ export default function App() {
       fullName: formData.fullName,
       designation: formData.designation,
       shakhaId: formData.shakhaId,
-      assignedMinistry: formData.assignedMinistry,
-      assignedProvince: formData.assignedProvince,
+      assignedMinistries: formData.assignedMinistries,
+      assignedProvinces: formData.assignedProvinces,
       invite: pendingInvite,
     });
     setProfile(created);
@@ -315,11 +315,15 @@ export default function App() {
           <div className="text-xs">
             <p className="font-semibold text-slate-900 truncate">{profile.fullName}</p>
             <p className="text-[11px] text-slate-500 truncate">
-              {profile.designation} · {ROLE_LABELS[profile.role]}
+              {profile.role === 'admin'
+                ? ROLE_LABELS.admin
+                : `${profile.designation} · ${ROLE_LABELS[profile.role]}`}
             </p>
-            <p className="text-[11px] text-slate-500 truncate mt-0.5">
-              {getShakhaById(profile.shakhaId)?.name}
-            </p>
+            {profile.role !== 'admin' && (
+              <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                {getShakhaById(profile.shakhaId)?.name}
+              </p>
+            )}
           </div>
           <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-[11px] text-slate-500">
             <span className="tabular-nums">{formatBsDateNepali(todayBs)}</span>

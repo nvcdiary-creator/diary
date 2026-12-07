@@ -9,6 +9,12 @@ import {
 import { ShakhaLeader, UserInvite } from '../types/nvc';
 import { getShakhaLeader } from '../services/firestoreService';
 import { getNepalData } from '../utils/nepaliBridge';
+import {
+  ALL_MINISTRIES,
+  getAssignedMinistries,
+  getAssignedProvinces,
+  isMultiAssignmentRole,
+} from '../utils/staffAssignments';
 
 interface OnboardingViewProps {
   email: string;
@@ -18,8 +24,8 @@ interface OnboardingViewProps {
     fullName: string;
     designation: string;
     shakhaId: string;
-    assignedMinistry: string;
-    assignedProvince: number;
+    assignedMinistries: string[];
+    assignedProvinces: number[];
   }) => Promise<void>;
   onSignOut: () => Promise<void>;
 }
@@ -32,16 +38,19 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
   onSignOut,
 }) => {
   const nepalData = getNepalData();
+  const role = pendingInvite?.role || 'officer';
   const [fullName, setFullName] = useState(pendingInvite?.fullName || defaultName || '');
   const [designation, setDesignation] = useState(
     pendingInvite?.designation || 'शाखा अधिकृत'
   );
   const [shakhaId, setShakhaId] = useState(pendingInvite?.shakhaId || 'shakha_1_d');
-  const [assignedMinistry, setAssignedMinistry] = useState(
-    pendingInvite?.assignedMinistry || nepalData.MINISTRIES[0] || ''
+  const [assignedMinistries, setAssignedMinistries] = useState<string[]>(
+    pendingInvite
+      ? getAssignedMinistries(pendingInvite)
+      : [nepalData.MINISTRIES[0] || '']
   );
-  const [assignedProvince, setAssignedProvince] = useState<number>(
-    pendingInvite?.assignedProvince ?? 3
+  const [assignedProvinces, setAssignedProvinces] = useState<number[]>(
+    pendingInvite ? getAssignedProvinces(pendingInvite) : [3]
   );
   const [leader, setLeader] = useState<ShakhaLeader | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -66,10 +75,48 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
     ? getMahashakhaById(selectedShakha.mahashakhaId)
     : undefined;
 
+  const toggleMinistry = (ministry: string, checked: boolean) => {
+    if (ministry === ALL_MINISTRIES) {
+      setAssignedMinistries(checked ? [ALL_MINISTRIES] : []);
+      return;
+    }
+
+    setAssignedMinistries((current) => {
+      const selected = current.filter((value) => value !== ALL_MINISTRIES);
+      return checked
+        ? Array.from(new Set([...selected, ministry]))
+        : selected.filter((value) => value !== ministry);
+    });
+  };
+
+  const toggleProvince = (province: number, checked: boolean) => {
+    if (province === 0) {
+      setAssignedProvinces(checked ? [0] : []);
+      return;
+    }
+
+    setAssignedProvinces((current) => {
+      const selected = current.filter((value) => value !== 0);
+      return checked
+        ? Array.from(new Set([...selected, province]))
+        : selected.filter((value) => value !== province);
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !designation.trim()) {
       setError('कृपया पूरा नाम र पद अनिवार्य रूपमा भर्नुहोस्।');
+      return;
+    }
+    const savedMinistries = isMultiAssignmentRole(role)
+      ? assignedMinistries
+      : assignedMinistries.slice(0, 1);
+    const savedProvinces = isMultiAssignmentRole(role)
+      ? assignedProvinces
+      : assignedProvinces.slice(0, 1);
+    if (isMultiAssignmentRole(role) && (!savedMinistries.length || !savedProvinces.length)) {
+      setError('कम्तीमा एक मन्त्रालय/निकाय र प्रदेश जिम्मेवारी छान्नुहोस्।');
       return;
     }
     setSubmitting(true);
@@ -79,8 +126,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
         fullName: fullName.trim(),
         designation: designation.trim(),
         shakhaId,
-        assignedMinistry,
-        assignedProvince,
+        assignedMinistries: savedMinistries,
+        assignedProvinces: savedProvinces,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'प्रोफाइल सुरक्षित गर्न सकिएन।');
@@ -198,39 +245,110 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                जिम्मेवार मन्त्रालय / निकाय
-              </label>
-              <select
-                value={assignedMinistry}
-                onChange={(e) => setAssignedMinistry(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942]"
-              >
-                <option value="सबै मन्त्रालय तथा प्रदेश">सबै मन्त्रालय तथा प्रदेश</option>
-                {nepalData.MINISTRIES.map((min) => (
-                  <option key={min} value={min}>
-                    {min}
-                  </option>
-                ))}
-              </select>
+              {isMultiAssignmentRole(role) ? (
+                <fieldset>
+                  <legend className="block text-xs font-medium text-slate-700 mb-1.5">
+                    जिम्मेवार मन्त्रालय / निकाय (एक वा बढी)
+                  </legend>
+                  <div className="max-h-40 overflow-y-auto border border-slate-300 rounded-md p-2 space-y-1">
+                    <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={assignedMinistries.includes(ALL_MINISTRIES)}
+                        onChange={(e) => toggleMinistry(ALL_MINISTRIES, e.target.checked)}
+                      />
+                      सबै मन्त्रालय / निकाय
+                    </label>
+                    {nepalData.MINISTRIES.map((ministry) => {
+                      const allSelected = assignedMinistries.includes(ALL_MINISTRIES);
+                      return (
+                        <label key={ministry} className="flex items-center gap-2 text-xs text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={allSelected || assignedMinistries.includes(ministry)}
+                            disabled={allSelected}
+                            onChange={(e) => toggleMinistry(ministry, e.target.checked)}
+                          />
+                          {ministry}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              ) : (
+                <>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                    जिम्मेवार मन्त्रालय / निकाय
+                  </label>
+                  <select
+                    required
+                    value={assignedMinistries[0] || ''}
+                    onChange={(e) => setAssignedMinistries([e.target.value])}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942]"
+                  >
+                    <option value="सबै मन्त्रालय तथा प्रदेश">सबै मन्त्रालय तथा प्रदेश</option>
+                    {nepalData.MINISTRIES.map((ministry) => (
+                      <option key={ministry} value={ministry}>
+                        {ministry}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                जिम्मेवार प्रदेश
-              </label>
-              <select
-                value={assignedProvince}
-                onChange={(e) => setAssignedProvince(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942]"
-              >
-                <option value={0}>केन्द्र / सबै प्रदेश</option>
-                {Object.entries(nepalData.PROVINCE).map(([num, name]) => (
-                  <option key={num} value={Number(num)}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+              {isMultiAssignmentRole(role) ? (
+                <fieldset>
+                  <legend className="block text-xs font-medium text-slate-700 mb-1.5">
+                    जिम्मेवार प्रदेश (एक वा बढी)
+                  </legend>
+                  <div className="border border-slate-300 rounded-md p-2 space-y-1">
+                    <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={assignedProvinces.includes(0)}
+                        onChange={(e) => toggleProvince(0, e.target.checked)}
+                      />
+                      केन्द्र / सबै प्रदेश
+                    </label>
+                    {Object.entries(nepalData.PROVINCE).map(([num, name]) => {
+                      const province = Number(num);
+                      const allSelected = assignedProvinces.includes(0);
+                      return (
+                        <label key={num} className="flex items-center gap-2 text-xs text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={allSelected || assignedProvinces.includes(province)}
+                            disabled={allSelected}
+                            onChange={(e) => toggleProvince(province, e.target.checked)}
+                          />
+                          {name}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              ) : (
+                <>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                    जिम्मेवार प्रदेश
+                  </label>
+                  <select
+                    required
+                    value={assignedProvinces[0] ?? 0}
+                    onChange={(e) => setAssignedProvinces([Number(e.target.value)])}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942]"
+                  >
+                    <option value={0}>केन्द्र / सबै प्रदेश</option>
+                    {Object.entries(nepalData.PROVINCE).map(([num, name]) => (
+                      <option key={num} value={Number(num)}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </div>
           </div>
 

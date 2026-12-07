@@ -8,7 +8,8 @@ import {
   getShakhaById,
 } from '../constants/orgStructure';
 import { ComplaintLog, StaffProfile, WorkloadEntry } from '../types/nvc';
-import { formatMinutesNepali, toNepaliDigits } from '../utils/nepaliBridge';
+import { formatMinutesNepali, getNepalData, toNepaliDigits } from '../utils/nepaliBridge';
+import { getAssignedMinistries, getAssignedProvinces } from '../utils/staffAssignments';
 
 interface StaffHierarchyViewProps {
   profile: StaffProfile;
@@ -23,6 +24,7 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
   workloads,
   complaints,
 }) => {
+  const nepalData = getNepalData();
   const visibleMahashakhas =
     profile.role === 'admin'
       ? MAHASHAKHA_LIST
@@ -67,7 +69,14 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
         <div>
           <span className="text-slate-500 block">तोकिएको मन्त्रालय / प्रदेश क्षेत्र</span>
           <span className="text-sm font-semibold text-slate-900 mt-0.5 block">
-            {profile.assignedMinistry || 'सबै मन्त्रालय तथा प्रदेश'}
+            {getAssignedMinistries(profile).join(', ') || 'सबै मन्त्रालय तथा प्रदेश'}
+          </span>
+          <span className="text-slate-600 block mt-1">
+            {getAssignedProvinces(profile)
+              .map((province) =>
+                province === 0 ? 'केन्द्र / सबै प्रदेश' : nepalData.PROVINCE[province]
+              )
+              .join(', ') || 'प्रदेश तोकिएको छैन'}
           </span>
           <span className="text-slate-600">
             स्थिति: {STATUS_LABELS[profile.status]}
@@ -143,7 +152,16 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
                                       {ROLE_LABELS[mem.role]}
                                     </td>
                                     <td className="py-2.5 px-3 text-slate-600 truncate max-w-[180px]">
-                                      {mem.assignedMinistry || '—'}
+                                      <div>{getAssignedMinistries(mem).join(', ') || '—'}</div>
+                                      <div className="text-slate-500">
+                                        {getAssignedProvinces(mem)
+                                          .map((province) =>
+                                            province === 0
+                                              ? 'केन्द्र / सबै प्रदेश'
+                                              : nepalData.PROVINCE[province]
+                                          )
+                                          .join(', ') || 'प्रदेश तोकिएको छैन'}
+                                      </div>
                                     </td>
                                     <td className="py-2.5 px-3 text-right font-semibold tabular-nums">
                                       {toNepaliDigits(st.tasks)}

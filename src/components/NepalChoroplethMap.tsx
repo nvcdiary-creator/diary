@@ -1,8 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { ComplaintLog, WorkloadEntry } from '../types/nvc';
 import { getNepalData, normalizeDistrictForCoords, toNepaliDigits } from '../utils/nepaliBridge';
-import { getNepalBorderPolygonLngLat, getNepalDistrictsGeoJson } from '../utils/nepalGeoJson';
+import {
+  DistrictGeoFeature,
+  GeoPosition,
+  loadNepalDistrictsGeoJson,
+  NepalGeoJsonCollection,
+} from '../utils/nepalDistrictGeoJson';
 
 type MapMetric = 'pending' | 'received' | 'disposed' | 'hours';
 
@@ -23,27 +28,58 @@ interface DistrictStats {
 
 const SVG_W = 860;
 const SVG_H = 440;
-const MIN_LNG = 79.9;
-const MAX_LNG = 88.35;
-const MIN_LAT = 26.25;
-const MAX_LAT = 30.55;
+const MAP_PADDING = 16;
 
-function project([lng, lat]: [number, number]): [number, number] {
-  const x = ((lng - MIN_LNG) / (MAX_LNG - MIN_LNG)) * (SVG_W - 32) + 16;
-  const y = SVG_H - (((lat - MIN_LAT) / (MAX_LAT - MIN_LAT)) * (SVG_H - 32) + 16);
-  return [x, y];
+function createProjector(features: DistrictGeoFeature[]): (point: GeoPosition) => GeoPosition {
+  let minLng = Infinity;
+  let maxLng = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+
+  features.forEach((feature) => {
+    feature.geometry.coordinates.forEach((ring) => {
+      ring.forEach(([lng, lat]) => {
+        minLng = Math.min(minLng, lng);
+        maxLng = Math.max(maxLng, lng);
+        minLat = Math.min(minLat, lat);
+        maxLat = Math.max(maxLat, lat);
+      });
+    });
+  });
+
+  const longitudeScale = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
+  const minX = minLng * longitudeScale;
+  const maxX = maxLng * longitudeScale;
+  const mapWidth = maxX - minX;
+  const mapHeight = maxLat - minLat;
+  const scale = Math.min(
+    (SVG_W - MAP_PADDING * 2) / mapWidth,
+    (SVG_H - MAP_PADDING * 2) / mapHeight
+  );
+  const offsetX = (SVG_W - mapWidth * scale) / 2;
+  const offsetY = (SVG_H - mapHeight * scale) / 2;
+
+  return ([lng, lat]) => [
+    offsetX + (lng * longitudeScale - minX) * scale,
+    SVG_H - (offsetY + (lat - minLat) * scale),
+  ];
 }
 
-function ringToSvgPath(ring: [number, number][]): string {
-  if (!ring || ring.length === 0) return '';
-  return (
-    ring
-      .map((pt, idx) => {
-        const [x, y] = project(pt);
-        return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ') + ' Z'
-  );
+function polygonToSvgPath(
+  rings: GeoPosition[][],
+  project: (point: GeoPosition) => GeoPosition
+): string {
+  return rings
+    .map(
+      (ring) =>
+        ring
+          .map((point, index) => {
+            const [x, y] = project(point);
+            return `${index === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`;
+          })
+          .join(' ') + ' Z'
+    )
+    .join(' ');
 }
 
 export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
@@ -51,10 +87,37 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
   complaints,
 }) => {
   const nepalData = getNepalData();
-  const geoJson = useMemo(() => getNepalDistrictsGeoJson(), []);
-  const borderPath = useMemo(
-    () => ringToSvgPath(getNepalBorderPolygonLngLat()),
-    []
+  const [geoJson, setGeoJson] = useState<NepalGeoJsonCollection | null>(null);
+  const [geoJsonError, setGeoJsonError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadNepalDistrictsGeoJson(controller.signal)
+      .then(setGeoJson)
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        const message =
+          error instanceof Error ? error.message : 'नेपालको नक्सा लोड गर्न सकिएन।';
+        console.error('Failed to load Nepal district GeoJSON:', error);
+        setGeoJsonError(message);
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  const project = useMemo(
+    () => (geoJson ? createProjector(geoJson.features) : null),
+    [geoJson]
+  );
+  const projectedFeatures = useMemo(
+    () =>
+      geoJson && project
+        ? geoJson.features.map((feature) => ({
+            feature,
+            path: polygonToSvgPath(feature.geometry.coordinates, project),
+          }))
+        : [],
+    [geoJson, project]
   );
 
   const [metric, setMetric] = useState<MapMetric>('pending');
@@ -109,7 +172,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
 
   const maxVal = useMemo(() => {
     let m = 0;
-    geoJson.features.forEach((f) => {
+    geoJson?.features.forEach((f) => {
       const key = normalizeDistrictForCoords(f.properties.district);
       const val = getMetricValue(districtStatsMap.get(key));
       if (val > m) m = val;
@@ -140,7 +203,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
   };
 
   const activeDistrictName = hoveredDistrict || selectedDistrict;
-  const activeFeature = activeDistrictName
+  const activeFeature = activeDistrictName && geoJson
     ? geoJson.features.find((f) => f.properties.district === activeDistrictName)
     : null;
   const activeStats = activeFeature
@@ -223,45 +286,59 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12">
         {/* Choropleth SVG Viewport */}
         <div className="lg:col-span-8 p-4 relative bg-white">
-          <svg
-            viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            className="w-full h-auto select-none"
-            role="img"
-            aria-label="नेपालको ७७ जिल्लागत कार्यबोझ नक्सा"
-          >
-            {geoJson.features.map((feature) => {
-              const dist = feature.properties.district;
-              const prov = feature.properties.province;
-              const dimmed = selectedProvince !== 0 && prov !== selectedProvince;
-              const stats = districtStatsMap.get(normalizeDistrictForCoords(dist));
-              const val = getMetricValue(stats);
-              const isSelected = selectedDistrict === dist;
-              const isHovered = hoveredDistrict === dist;
+          {geoJsonError ? (
+            <div
+              className="flex items-center justify-center text-sm text-red-700 bg-red-50 rounded"
+              role="alert"
+              style={{ minHeight: SVG_H }}
+            >
+              नेपालको जिल्ला नक्सा लोड भएन: {geoJsonError}
+            </div>
+          ) : !geoJson ? (
+            <div
+              className="flex items-center justify-center text-sm text-slate-500"
+              role="status"
+              style={{ minHeight: SVG_H }}
+            >
+              नेपालको जिल्ला नक्सा लोड हुँदैछ…
+            </div>
+          ) : (
+            <svg
+              viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+              className="w-full h-auto select-none"
+              role="img"
+              aria-label="नेपालको ७७ जिल्लागत कार्यबोझ नक्सा"
+            >
+              {projectedFeatures.map(({ feature, path }) => {
+                const dist = feature.properties.district;
+                const prov = feature.properties.province;
+                const dimmed = selectedProvince !== 0 && prov !== selectedProvince;
+                const stats = districtStatsMap.get(normalizeDistrictForCoords(dist));
+                const val = getMetricValue(stats);
+                const isSelected = selectedDistrict === dist;
+                const isHovered = hoveredDistrict === dist;
 
-              return (
-                <path
-                  key={dist}
-                  d={ringToSvgPath(feature.geometry.coordinates[0])}
-                  fill={getFillColor(val, dimmed)}
-                  stroke={isSelected || isHovered ? '#0F2942' : '#CBD5E1'}
-                  strokeWidth={isSelected || isHovered ? 1.8 : 0.75}
-                  className="transition-colors duration-150 cursor-pointer"
-                  onMouseEnter={() => setHoveredDistrict(dist)}
-                  onMouseLeave={() => setHoveredDistrict(null)}
-                  onClick={() =>
-                    setSelectedDistrict((prev) => (prev === dist ? null : dist))
-                  }
-                />
-              );
-            })}
-            <path
-              d={borderPath}
-              fill="none"
-              stroke="#334155"
-              strokeWidth={1.2}
-              pointerEvents="none"
-            />
-          </svg>
+                return (
+                  <path
+                    key={dist}
+                    d={path}
+                    fill={getFillColor(val, dimmed)}
+                    fillRule="evenodd"
+                    stroke={isSelected || isHovered ? '#0F2942' : '#CBD5E1'}
+                    strokeWidth={isSelected || isHovered ? 1.8 : 0.65}
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                    className="transition-colors duration-150 cursor-pointer"
+                    onMouseEnter={() => setHoveredDistrict(dist)}
+                    onMouseLeave={() => setHoveredDistrict(null)}
+                    onClick={() =>
+                      setSelectedDistrict((prev) => (prev === dist ? null : dist))
+                    }
+                  />
+                );
+              })}
+            </svg>
+          )}
 
           {/* Scale Legend */}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
@@ -288,7 +365,9 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
             <div className="space-y-3 pb-4 border-b border-slate-200">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs text-slate-500">{activeFeature.properties.provinceName}</p>
+                  <p className="text-xs text-slate-500">
+                    {nepalData.PROVINCE[activeFeature.properties.province]}
+                  </p>
                   <h4 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
                     <MapPin className="w-4 h-4 text-red-700" />
                     {activeFeature.properties.district} जिल्ला

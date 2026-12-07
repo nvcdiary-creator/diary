@@ -14,6 +14,18 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidAssignments(data) {
+      return (!('assignedMinistries' in data) ||
+          (data.assignedMinistries is list &&
+            data.assignedMinistries.size() >= 1 &&
+            data.assignedMinistries.size() <= 25)) &&
+        (!('assignedProvinces' in data) ||
+          (data.assignedProvinces is list &&
+            data.assignedProvinces.size() >= 1 &&
+            data.assignedProvinces.size() <= 8 &&
+            data.assignedProvinces.hasOnly([0, 1, 2, 3, 4, 5, 6, 7])));
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -48,7 +60,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerified() && (
-        request.auth.token.email == 'cupmaguff@gmail.com' ||
+        request.auth.token.email == 'nvcdiary@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         (hasProfile() && callerProfile().role == 'admin' && callerProfile().status == 'active')
       );
@@ -109,6 +121,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'uid', 'fullName', 'designation', 'role', 'mahashakhaId', 'shakhaId',
           'supervisorId', 'supervisorName', 'assignedMinistry', 'assignedProvince',
+          'assignedMinistries', 'assignedProvinces',
           'status', 'inviteId', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.uid) &&
@@ -121,6 +134,7 @@ service cloud.firestore {
         data.supervisorName is string && data.supervisorName.size() <= 120 &&
         data.assignedMinistry is string && data.assignedMinistry.size() <= 160 &&
         data.assignedProvince is number && data.assignedProvince >= 0 && data.assignedProvince <= 7 &&
+        isValidAssignments(data) &&
         isValidStatus(data.status) &&
         (!('inviteId' in data) || (data.inviteId is string && data.inviteId.size() <= 128)) &&
         data.createdAt is timestamp &&
@@ -143,7 +157,8 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'email', 'fullName', 'designation', 'role', 'mahashakhaId', 'shakhaId',
-          'assignedMinistry', 'assignedProvince', 'status', 'claimedByUid', 'createdAt', 'updatedAt'
+          'assignedMinistry', 'assignedProvince', 'assignedMinistries', 'assignedProvinces',
+          'status', 'claimedByUid', 'createdAt', 'updatedAt'
         ]) &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
         data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
@@ -153,6 +168,7 @@ service cloud.firestore {
         isValidId(data.shakhaId) && data.shakhaId.size() <= 40 &&
         data.assignedMinistry is string && data.assignedMinistry.size() <= 160 &&
         data.assignedProvince is number && data.assignedProvince >= 0 && data.assignedProvince <= 7 &&
+        isValidAssignments(data) &&
         isValidStatus(data.status) &&
         data.claimedByUid is string && data.claimedByUid.size() <= 128 &&
         data.createdAt is timestamp &&
@@ -259,7 +275,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isVerified() && isValidId(userId) && isValidAdminMarker(incoming()) &&
         incoming().createdAt == request.time &&
-        (isAdmin() || (isOwner(userId) && request.auth.token.email == 'cupmaguff@gmail.com'));
+        (isAdmin() || (isOwner(userId) && request.auth.token.email == 'nvcdiary@gmail.com'));
       allow update: if false;
       allow delete: if isAdmin() && isValidId(userId);
     }
@@ -313,7 +329,10 @@ service cloud.firestore {
           (
             isOwner(userId) &&
             existing().status == 'active' &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'designation', 'assignedMinistry', 'assignedProvince', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'designation', 'assignedMinistry', 'assignedProvince',
+              'assignedMinistries', 'assignedProvinces', 'updatedAt'
+            ])
           )
         );
 

@@ -14,6 +14,7 @@ import {
   getNepalData,
   toNepaliDigits,
 } from '../utils/nepaliBridge';
+import { ALL_MINISTRIES, getAssignedMinistries, getAssignedProvinces } from '../utils/staffAssignments';
 import { NepaliDatePicker } from './NepaliDatePicker';
 
 interface ComplaintLedgerViewProps {
@@ -28,17 +29,18 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
   onRefresh,
 }) => {
   const nepalData = getNepalData();
-  const initialProvince = profile.assignedProvince > 0 ? profile.assignedProvince : 3;
+  const initialProvince = getAssignedProvinces(profile).find((province) => province > 0) || 3;
   const initialDistricts = nepalData.DISTRICTS[initialProvince] || ['काठमाडौं'];
   const initialDistrict = initialDistricts.includes('काठमाडौं') ? 'काठमाडौं' : initialDistricts[0];
   const initialMunis = getMunicipalitiesForDistrict(initialProvince, initialDistrict);
+  const assignedMinistries = getAssignedMinistries(profile);
+  const initialMinistry =
+    assignedMinistries.find((assigned) => assigned !== ALL_MINISTRIES) ||
+    nepalData.MINISTRIES[0] ||
+    '';
 
   const [bsDate, setBsDate] = useState(getCurrentBsDate());
-  const [ministry, setMinistry] = useState(
-    profile.assignedMinistry && profile.assignedMinistry !== 'सबै मन्त्रालय तथा प्रदेश'
-      ? profile.assignedMinistry
-      : nepalData.MINISTRIES[0] || ''
-  );
+  const [ministry, setMinistry] = useState(initialMinistry);
   const [province, setProvince] = useState<number>(initialProvince);
   const [district, setDistrict] = useState<string>(initialDistrict);
   const [municipality, setMunicipality] = useState<string>(initialMunis[0] || '');

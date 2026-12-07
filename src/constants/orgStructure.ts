@@ -193,4 +193,4 @@ export const FISCAL_QUARTERS = [
   { id: 4, label: 'चौथो त्रैमासिक (बैशाख - असार)', months: [1, 2, 3] },
 ];
 
-export const BOOTSTRAP_ADMIN_EMAIL = 'cupmaguff@gmail.com';
+export const BOOTSTRAP_ADMIN_EMAIL = 'nvcdiary@gmail.com';

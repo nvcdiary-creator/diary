@@ -31,6 +31,11 @@ import {
   WorkloadEntry,
 } from '../types/nvc';
 import { getCurrentBsDate, addDaysBs, parseBsDate } from '../utils/nepaliBridge';
+import {
+  ALL_MINISTRIES,
+  getAssignedMinistries,
+  getAssignedProvinces,
+} from '../utils/staffAssignments';
 
 function clampStr(val: string, maxLen: number): string {
   return (val || '').trim().slice(0, maxLen);
@@ -40,6 +45,28 @@ function clampNum(val: number, min: number, max: number): number {
   const n = Number(val);
   if (Number.isNaN(n)) return min;
   return Math.min(max, Math.max(min, n));
+}
+
+function normalizeAssignedMinistries(values: string[]): string[] {
+  const ministries = Array.from(
+    new Set(values.map((value) => clampStr(value, 160)).filter(Boolean))
+  );
+  return ministries.includes(ALL_MINISTRIES)
+    ? [ALL_MINISTRIES]
+    : ministries.slice(0, 25);
+}
+
+function normalizeAssignedProvinces(values: number[]): number[] {
+  const provinces = Array.from(
+    new Set(values.filter((value) => Number.isInteger(value) && value >= 0 && value <= 7))
+  );
+  return provinces.includes(0) ? [0] : provinces.slice(0, 7);
+}
+
+function requireAssignments(ministries: string[], provinces: number[]): void {
+  if (!ministries.length || !provinces.length) {
+    throw new Error('कम्तीमा एक मन्त्रालय/निकाय र प्रदेश जिम्मेवारी छान्नुहोस्।');
+  }
 }
 
 export async function getStaffProfile(uid: string): Promise<StaffProfile | null> {
@@ -103,6 +130,8 @@ export async function bootstrapAdminProfile(
     supervisorName: 'प्रमुख आयुक्त / सचिव',
     assignedMinistry: 'सबै मन्त्रालय तथा प्रदेश',
     assignedProvince: 0,
+    assignedMinistries: [ALL_MINISTRIES],
+    assignedProvinces: [0],
     status: 'active',
   };
 
@@ -136,17 +165,32 @@ export async function registerUserProfile(params: {
   fullName: string;
   designation: string;
   shakhaId: string;
-  assignedMinistry: string;
-  assignedProvince: number;
+  assignedMinistries: string[];
+  assignedProvinces: number[];
   invite?: UserInvite | null;
 }): Promise<StaffProfile> {
-  const { uid, email, fullName, designation, shakhaId, assignedMinistry, assignedProvince, invite } =
-    params;
+  const {
+    uid,
+    email,
+    fullName,
+    designation,
+    shakhaId,
+    assignedMinistries: inputMinistries,
+    assignedProvinces: inputProvinces,
+    invite,
+  } = params;
   const finalShakhaId = invite ? invite.shakhaId : shakhaId;
   const shakhaDef = getShakhaById(finalShakhaId);
   const mahashakhaId = invite ? invite.mahashakhaId : shakhaDef?.mahashakhaId || 'mahashakha_1';
   const role: Role = invite ? invite.role : 'officer';
   const status: UserStatus = invite ? invite.status : 'active';
+  const assignedMinistries = normalizeAssignedMinistries(
+    invite ? getAssignedMinistries(invite) : inputMinistries
+  );
+  const assignedProvinces = normalizeAssignedProvinces(
+    invite ? getAssignedProvinces(invite) : inputProvinces
+  );
+  requireAssignments(assignedMinistries, assignedProvinces);
 
   const leader = await getShakhaLeader(finalShakhaId);
   const supervisorId = leader ? leader.chiefUid : '';
@@ -163,8 +207,10 @@ export async function registerUserProfile(params: {
     shakhaId: finalShakhaId,
     supervisorId,
     supervisorName: clampStr(supervisorName, 120),
-    assignedMinistry: clampStr(invite?.assignedMinistry || assignedMinistry || '', 160),
-    assignedProvince: clampNum(invite ? invite.assignedProvince : assignedProvince, 0, 7),
+    assignedMinistry: assignedMinistries[0],
+    assignedProvince: assignedProvinces[0],
+    assignedMinistries,
+    assignedProvinces,
     status,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -259,13 +305,16 @@ export async function createInviteAdmin(input: {
   designation: string;
   role: Role;
   shakhaId: string;
-  assignedMinistry: string;
-  assignedProvince: number;
+  assignedMinistries: string[];
+  assignedProvinces: number[];
   status: UserStatus;
 }): Promise<string> {
   const path = 'userInvites';
   const shakhaDef = getShakhaById(input.shakhaId);
   const mahashakhaId = shakhaDef?.mahashakhaId || 'mahashakha_1';
+  const assignedMinistries = normalizeAssignedMinistries(input.assignedMinistries);
+  const assignedProvinces = normalizeAssignedProvinces(input.assignedProvinces);
+  requireAssignments(assignedMinistries, assignedProvinces);
   try {
     const ref = await addDoc(collection(db, path), {
       email: clampStr(input.email.toLowerCase(), 160),
@@ -274,8 +323,10 @@ export async function createInviteAdmin(input: {
       role: input.role,
       mahashakhaId,
       shakhaId: input.shakhaId,
-      assignedMinistry: clampStr(input.assignedMinistry, 160),
-      assignedProvince: clampNum(input.assignedProvince, 0, 7),
+      assignedMinistry: assignedMinistries[0],
+      assignedProvince: assignedProvinces[0],
+      assignedMinistries,
+      assignedProvinces,
       status: input.status,
       claimedByUid: '',
       createdAt: serverTimestamp(),
@@ -294,14 +345,17 @@ export async function updateInviteAdmin(
     designation: string;
     role: Role;
     shakhaId: string;
-    assignedMinistry: string;
-    assignedProvince: number;
+    assignedMinistries: string[];
+    assignedProvinces: number[];
     status: UserStatus;
   }
 ): Promise<void> {
   const path = `userInvites/${inviteId}`;
   const shakhaDef = getShakhaById(input.shakhaId);
   const mahashakhaId = shakhaDef?.mahashakhaId || 'mahashakha_1';
+  const assignedMinistries = normalizeAssignedMinistries(input.assignedMinistries);
+  const assignedProvinces = normalizeAssignedProvinces(input.assignedProvinces);
+  requireAssignments(assignedMinistries, assignedProvinces);
   try {
     await updateDoc(doc(db, 'userInvites', inviteId), {
       fullName: clampStr(input.fullName, 120),
@@ -309,8 +363,10 @@ export async function updateInviteAdmin(
       role: input.role,
       mahashakhaId,
       shakhaId: input.shakhaId,
-      assignedMinistry: clampStr(input.assignedMinistry, 160),
-      assignedProvince: clampNum(input.assignedProvince, 0, 7),
+      assignedMinistry: assignedMinistries[0],
+      assignedProvince: assignedProvinces[0],
+      assignedMinistries,
+      assignedProvinces,
       status: input.status,
       updatedAt: serverTimestamp(),
     });
@@ -335,14 +391,17 @@ export async function updateStaffProfileAdmin(
     designation: string;
     role: Role;
     shakhaId: string;
-    assignedMinistry: string;
-    assignedProvince: number;
+    assignedMinistries: string[];
+    assignedProvinces: number[];
     status: UserStatus;
   }
 ): Promise<void> {
   const path = `staffProfiles/${targetUid}`;
   const shakhaDef = getShakhaById(input.shakhaId);
   const mahashakhaId = shakhaDef?.mahashakhaId || 'mahashakha_1';
+  const assignedMinistries = normalizeAssignedMinistries(input.assignedMinistries);
+  const assignedProvinces = normalizeAssignedProvinces(input.assignedProvinces);
+  requireAssignments(assignedMinistries, assignedProvinces);
 
   const leader = await getShakhaLeader(input.shakhaId);
   const supervisorId =
@@ -365,8 +424,10 @@ export async function updateStaffProfileAdmin(
     shakhaId: input.shakhaId,
     supervisorId,
     supervisorName: clampStr(supervisorName, 120),
-    assignedMinistry: clampStr(input.assignedMinistry, 160),
-    assignedProvince: clampNum(input.assignedProvince, 0, 7),
+    assignedMinistry: assignedMinistries[0],
+    assignedProvince: assignedProvinces[0],
+    assignedMinistries,
+    assignedProvinces,
     status: input.status,
     updatedAt: serverTimestamp(),
   });

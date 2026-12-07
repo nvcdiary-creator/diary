@@ -33,6 +33,8 @@ export interface StaffProfile {
   supervisorName: string;
   assignedMinistry: string;
   assignedProvince: number; // 0 = All / Central, 1..7 = Provinces
+  assignedMinistries?: string[];
+  assignedProvinces?: number[];
   status: UserStatus;
   inviteId?: string;
   createdAt?: unknown;
@@ -56,6 +58,8 @@ export interface UserInvite {
   shakhaId: string;
   assignedMinistry: string;
   assignedProvince: number;
+  assignedMinistries?: string[];
+  assignedProvinces?: number[];
   status: UserStatus;
   claimedByUid: string;
   createdAt?: unknown;
