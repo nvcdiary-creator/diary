@@ -175,6 +175,10 @@ export const ROLE_LABELS: Record<Role, string> = {
   officer: 'अधिकृत',
 };
 
+export function normalizeOfficialTitle(value: string): string {
+  return value.replace(/प्रमुख\s*आयुक्त(?:\s*\/\s*सचिव)?/g, 'सचिव');
+}
+
 export const STATUS_LABELS: Record<UserStatus, string> = {
   active: 'सक्रिय',
   inactive: 'निष्क्रिय',

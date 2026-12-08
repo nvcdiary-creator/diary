@@ -5,6 +5,7 @@ import {
   ROLE_LABELS,
   getMahashakhaById,
   getShakhaById,
+  normalizeOfficialTitle,
 } from '../constants/orgStructure';
 import { ShakhaLeader, UserInvite } from '../types/nvc';
 import { getShakhaLeader } from '../services/firestoreService';
@@ -237,7 +238,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
               <span className="text-slate-600">तोकिएको सुपरीवेक्षक (शाखा प्रमुख):</span>
               <span className="font-semibold text-[#0F2942]">
                 {leader
-                  ? `${leader.chiefName} (${leader.chiefDesignation})`
+                  ? `${leader.chiefName} (${normalizeOfficialTitle(leader.chiefDesignation)})`
                   : `${selectedShakha?.name || 'सम्बन्धित शाखा'} प्रमुख`}
               </span>
             </div>

@@ -388,7 +388,8 @@ export default function App() {
                   onClick={() => setActiveTab(item.id)}
                   title={sidebarCollapsed ? item.label : undefined}
                   aria-label={item.label}
-                  className={`w-full flex items-center ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`w-full min-h-11 flex items-center ${
                     sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
                   } py-2.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     active
@@ -456,10 +457,10 @@ export default function App() {
             className="fixed inset-0 bg-black/40"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative w-64 bg-white h-full flex flex-col border-r border-slate-200 z-10">
+          <aside id="mobile-navigation" aria-label="Main navigation" className="relative w-[min(19rem,86vw)] bg-white h-full flex flex-col border-r border-slate-200 z-10 shadow-2xl">
             <div className="px-4 py-4 border-b border-slate-200 flex items-center justify-between">
               <span className="text-sm font-bold text-slate-900">राष्ट्रिय सतर्कता केन्द्र</span>
-              <button type="button" onClick={() => setMobileNavOpen(false)}>
+              <button type="button" onClick={() => setMobileNavOpen(false)} aria-label="Close navigation" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg hover:bg-slate-100">
                 <X className="w-5 h-5 text-slate-600" />
               </button>
             </div>
@@ -474,7 +475,8 @@ export default function App() {
                       setActiveTab(item.id);
                       setMobileNavOpen(false);
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold rounded-md ${
+                    aria-current={activeTab === item.id ? 'page' : undefined}
+                    className={`w-full min-h-11 flex items-center gap-2.5 px-3 py-2.5 text-sm font-semibold rounded-lg transition-colors ${
                       activeTab === item.id
                         ? 'bg-[#0F2942] text-white'
                         : 'text-slate-700 hover:bg-slate-100'
@@ -502,13 +504,15 @@ export default function App() {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-[0_1px_4px_rgb(15_41_66_/_4%)]">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-1.5 text-slate-700 hover:bg-slate-100 rounded"
+              className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2942]"
               aria-label="मेनु खोल्नुहोस्"
+              aria-expanded={mobileNavOpen}
+              aria-controls="mobile-navigation"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -533,7 +537,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 w-full p-6">
+        <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 max-w-[1800px] mx-auto">
           {authError && (
             <div
               role="alert"

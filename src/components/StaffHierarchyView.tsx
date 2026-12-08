@@ -6,6 +6,7 @@ import {
   STATUS_LABELS,
   getMahashakhaById,
   getShakhaById,
+  normalizeOfficialTitle,
 } from '../constants/orgStructure';
 import { ComplaintLog, StaffProfile, WorkloadEntry } from '../types/nvc';
 import { formatMinutesNepali, getNepalData, toNepaliDigits } from '../utils/nepaliBridge';
@@ -62,7 +63,9 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
           <span className="text-slate-500 block">तोकिएको सुपरीवेक्षक</span>
           <span className="text-sm font-bold text-[#0F2942] mt-0.5 flex items-center gap-1.5">
             <UserCheck className="w-4 h-4" />
-            {profile.supervisorName || 'सम्बन्धित प्रमुख'}
+            {profile.role === 'admin'
+              ? 'सचिव'
+              : normalizeOfficialTitle(profile.supervisorName || 'सम्बन्धित प्रमुख')}
           </span>
           <span className="text-slate-600">भूमिका: {ROLE_LABELS[profile.role]}</span>
         </div>

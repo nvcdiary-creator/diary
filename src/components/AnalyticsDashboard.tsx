@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Filter, X } from 'lucide-react';
+import { Filter, RotateCcw, X } from 'lucide-react';
 import {
   COMPLAINT_STAGES,
   FISCAL_QUARTERS,
@@ -414,9 +414,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       : `${profile.fullName} (व्यक्तिगत कार्यविवरण)`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Header & Controls */}
-      <div className="pb-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="pb-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900">कार्यबोझ तथा उजुरी विश्लेषण ड्यासबोर्ड</h2>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -425,13 +425,13 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl max-w-full overflow-x-auto">
             {GRANULARITY_LABELS.map((g) => (
               <button
                 key={g.id}
                 type="button"
                 onClick={() => setGranularity(g.id)}
-                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                   granularity === g.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -445,14 +445,14 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       </div>
 
       {/* Filter Bar (BS Timeframe + Role Hierarchy) */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-wrap items-end gap-4">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 pb-2">
+      <div className="bg-white border border-slate-200/80 shadow-sm rounded-2xl p-4 sm:p-5 flex flex-nowrap items-end gap-3 sm:gap-4 overflow-x-auto">
+        <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-700 pb-2 whitespace-nowrap">
           <Filter className="w-3.5 h-3.5 text-[#0F2942]" />
           <span>फिल्टर:</span>
         </div>
 
         {(granularity === 'daily' || granularity === 'weekly') && (
-          <div className="w-60">
+          <div className="min-w-[220px] flex-1">
             <NepaliDatePicker
               id="dash-date-filter"
               label={granularity === 'daily' ? 'लक्षित मिति (वि.सं.)' : 'अन्तिम मिति (७ दिन)'}
@@ -463,12 +463,12 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         )}
 
         {(granularity === 'monthly' || granularity === 'quarterly' || granularity === 'annual') && (
-          <div>
+          <div className="min-w-[140px] flex-1">
             <label className="block text-xs font-medium text-slate-600 mb-1">वर्ष (वि.सं.)</label>
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
             >
               {Array.from({ length: 11 }, (_, i) => 2080 + i).map((yr) => (
                 <option key={yr} value={yr}>
@@ -480,12 +480,12 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         )}
 
         {granularity === 'monthly' && (
-          <div>
+          <div className="min-w-[140px] flex-1">
             <label className="block text-xs font-medium text-slate-600 mb-1">महिना</label>
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(Number(e.target.value))}
-              className="px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
             >
               {BS_MONTHS.map((m, idx) => (
                 <option key={m} value={idx + 1}>
@@ -497,12 +497,12 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         )}
 
         {granularity === 'quarterly' && (
-          <div>
+          <div className="min-w-[140px] flex-1">
             <label className="block text-xs font-medium text-slate-600 mb-1">त्रैमासिक (आ.व.)</label>
             <select
               value={selectedQuarter}
               onChange={(e) => setSelectedQuarter(Number(e.target.value))}
-              className="px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
             >
               {FISCAL_QUARTERS.map((q) => (
                 <option key={q.id} value={q.id}>
@@ -514,7 +514,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         )}
 
         {profile.role === 'admin' && (
-          <div>
+          <div className="min-w-[140px] flex-1">
             <label className="block text-xs font-medium text-slate-600 mb-1">महाशाखा</label>
             <select
               value={filterMahashakha}
@@ -523,7 +523,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 setFilterShakha('all');
                 setFilterOfficer('all');
               }}
-              className="px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
             >
               <option value="all">सबै महाशाखा</option>
               {MAHASHAKHA_LIST.map((m) => (
@@ -536,7 +536,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         )}
 
         {(profile.role === 'admin' || profile.role === 'mahashakha') && (
-          <div>
+          <div className="min-w-[140px] flex-1">
             <label className="block text-xs font-medium text-slate-600 mb-1">शाखा</label>
             <select
               value={filterShakha}
@@ -544,7 +544,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 setFilterShakha(e.target.value);
                 setFilterOfficer('all');
               }}
-              className="px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
             >
               <option value="all">सबै शाखा</option>
               {availableShakhas.map((s) => (
@@ -573,10 +573,29 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             </select>
           </div>
         )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setGranularity('monthly');
+            setSelectedYear(parsedToday.year);
+            setSelectedMonth(parsedToday.month);
+            setSelectedQuarter(getFiscalQuarter(parsedToday.month));
+            setSelectedDate(todayBs);
+            setFilterMahashakha('all');
+            setFilterShakha('all');
+            setFilterOfficer('all');
+          }}
+          aria-label="फिल्टर रिसेट गर्नुहोस्"
+          title="फिल्टर रिसेट गर्नुहोस्"
+          className="min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-[#0F2942] hover:bg-slate-50 hover:text-[#0F2942] transition-colors"
+        >
+          <RotateCcw className="w-4 h-4" />
+        </button>
       </div>
 
       {/* 4-Column KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         <div className="p-5">
           <p className="text-xs font-medium text-slate-500">सम्पादित कुल कार्य संख्या</p>
           <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">

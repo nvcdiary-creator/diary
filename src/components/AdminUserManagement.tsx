@@ -6,6 +6,7 @@ import {
   STATUS_LABELS,
   getMahashakhaById,
   getShakhaById,
+  normalizeOfficialTitle,
 } from '../constants/orgStructure';
 import {
   createInviteAdmin,
@@ -562,7 +563,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                       {ROLE_LABELS[s.role]}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-slate-800">{s.supervisorName || '—'}</div>
+                      <div className="text-slate-800">{normalizeOfficialTitle(s.supervisorName || '—')}</div>
                       <div className="text-slate-500 truncate max-w-[200px]">
                         {getAssignedMinistries(s).join(', ') || 'सामान्य'}
                       </div>
