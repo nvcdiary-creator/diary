@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, Search, Download, Check, X, Copy, Pencil } from 'lucide-react';
 import {
   COMPLAINT_STAGES,
+  getShakhaById,
+  getShakhaName,
   WORKLOAD_CATEGORIES,
   getCategoryLabel,
-  getShakhaById,
   getStageShortLabel,
 } from '../constants/orgStructure';
 import {
@@ -401,7 +402,7 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
               : 'नयाँ कार्य विवरण प्रविष्टि'}
           </h3>
           <span className="text-xs text-slate-500">
-            प्रविष्टिकर्ता: {profile.fullName} · {getShakhaById(profile.shakhaId)?.name}
+            प्रविष्टिकर्ता: {profile.fullName} · {getShakhaName(profile.shakhaId)}
           </span>
         </div>
 

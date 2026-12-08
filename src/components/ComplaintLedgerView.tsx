@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Plus, Trash2, Check, X, Search } from 'lucide-react';
 import {
-  COMPLAINT_STAGES,
+  COMPLAINT_LOG_STAGES,
   getShakhaById,
   getStageLabel,
 } from '../constants/orgStructure';
@@ -227,7 +227,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
               onChange={(e) => setStage(e.target.value as ComplaintStage)}
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
             >
-              {COMPLAINT_STAGES.map((st) => (
+              {COMPLAINT_LOG_STAGES.map((st) => (
                 <option key={st.id} value={st.id}>
                   {st.label}
                 </option>

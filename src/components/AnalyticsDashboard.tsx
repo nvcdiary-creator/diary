@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Filter, RotateCcw, X } from 'lucide-react';
 import {
-  COMPLAINT_STAGES,
+  COMPLAINT_LOG_STAGES,
   FISCAL_QUARTERS,
   GRANULARITY_LABELS,
   MAHASHAKHA_LIST,
@@ -9,6 +10,7 @@ import {
   getCategoryLabel,
   getMahashakhaById,
   getShakhaById,
+  getStageShortLabel,
 } from '../constants/orgStructure';
 import {
   ComplaintLog,
@@ -48,7 +50,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   const todayBs = getCurrentBsDate();
   const parsedToday = parseBsDate(todayBs);
 
-  const [granularity, setGranularity] = useState<TimeGranularity>('monthly');
+  const [granularity, setGranularity] = useState<TimeGranularity>('daily');
   const [selectedYear, setSelectedYear] = useState<number>(parsedToday.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(parsedToday.month);
   const [selectedQuarter, setSelectedQuarter] = useState<number>(
@@ -64,6 +66,26 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   const [heatmapMode, setHeatmapMode] = useState<'calendar' | 'matrix'>('calendar');
   const [hoveredCell, setHoveredCell] = useState<string | null>(null);
   const [selectedHeatmapDate, setSelectedHeatmapDate] = useState<string | null>(null);
+  const [workDetails, setWorkDetails] = useState<{
+    title: string;
+    entries: WorkloadEntry[];
+  } | null>(null);
+
+  const showWorkDetails = (title: string, entries: WorkloadEntry[]) => {
+    setWorkDetails({
+      title,
+      entries: [...entries].sort((a, b) => b.bsDate.localeCompare(a.bsDate)),
+    });
+  };
+
+  useEffect(() => {
+    if (!workDetails) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setWorkDetails(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [workDetails]);
 
   const availableShakhas = useMemo(() => {
     if (profile.role === 'mahashakha') {
@@ -180,7 +202,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   // Complaint Stage Pipeline
   const stageStats = useMemo(() => {
     const map = new Map<string, number>();
-    COMPLAINT_STAGES.forEach((s) => map.set(s.id, 0));
+    COMPLAINT_LOG_STAGES.forEach((s) => map.set(s.id, 0));
     scopedComplaints.forEach((c) => {
       map.set(c.stage, (map.get(c.stage) || 0) + (c.receivedCount || 0) + (c.disposedCount || 0));
     });
@@ -192,7 +214,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         );
       }
     });
-    return COMPLAINT_STAGES.map((s) => ({
+    return COMPLAINT_LOG_STAGES.map((s) => ({
       ...s,
       count: map.get(s.id) || 0,
     }));
@@ -226,6 +248,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           tasks,
           received,
           disposed,
+          bsDate: d,
+          bsYear: p.year,
+          bsMonth: p.month,
         };
       });
     }
@@ -242,7 +267,15 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         const disposed = hierarchyComplaints
           .filter((c) => c.bsYear === selectedYear && c.bsMonth === mNum)
           .reduce((a, b) => a + b.disposedCount, 0);
-        return { label: mName, tasks, received, disposed };
+        return {
+          label: mName,
+          tasks,
+          received,
+          disposed,
+          bsDate: null,
+          bsYear: selectedYear,
+          bsMonth: mNum,
+        };
       });
     }
 
@@ -257,7 +290,15 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       const disposed = hierarchyComplaints
         .filter((c) => c.bsYear === yr)
         .reduce((a, b) => a + b.disposedCount, 0);
-      return { label: toNepaliDigits(yr), tasks, received, disposed };
+      return {
+        label: toNepaliDigits(yr),
+        tasks,
+        received,
+        disposed,
+        bsDate: null,
+        bsYear: yr,
+        bsMonth: null,
+      };
     });
   }, [workloads, complaints, granularity, selectedDate, selectedYear, filterMahashakha, filterShakha, filterOfficer]);
 
@@ -320,7 +361,14 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     const groupMap = new Map(
       groups.map((group) => [
         group.id,
-        { ...group, minutes: 0, tasks: 0, complaintsReceived: 0, complaintsDisposed: 0 },
+        {
+          ...group,
+          minutes: 0,
+          tasks: 0,
+          complaintsReceived: 0,
+          complaintsDisposed: 0,
+          entries: [] as WorkloadEntry[],
+        },
       ])
     );
     const inSupervisorHierarchy = (entry: { mahashakhaId: string; shakhaId: string }) =>
@@ -343,6 +391,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       if (group) {
         group.minutes += entry.durationMinutes || 0;
         group.tasks += entry.taskCount || 0;
+        group.entries.push(entry);
       }
     });
     complaints.filter(inSupervisorHierarchy).forEach((entry) => {
@@ -386,11 +435,18 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   const officerMatrix = useMemo(() => {
     const byOfficer = new Map<
       string,
-      { name: string; shakha: string; counts: Record<string, number>; totalMinutes: number }
+      {
+        id: string;
+        name: string;
+        shakha: string;
+        counts: Record<string, number>;
+        totalMinutes: number;
+      }
     >();
     scopedWorkloads.forEach((w) => {
       if (!byOfficer.has(w.officerId)) {
         byOfficer.set(w.officerId, {
+          id: w.officerId,
           name: w.officerName,
           shakha: getShakhaById(w.shakhaId)?.name || '',
           counts: {},
@@ -408,7 +464,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     profile.role === 'admin'
       ? 'सम्पूर्ण केन्द्र (३ महाशाखा · १३ शाखा)'
       : profile.role === 'mahashakha'
-      ? getMahashakhaById(profile.mahashakhaId)?.name || 'महाशाखा'
+      ? `${profile.fullName} · ${getMahashakhaById(profile.mahashakhaId)?.name || 'महाशाखा'}`
       : profile.role === 'shakha'
       ? getShakhaById(profile.shakhaId)?.name || 'शाखा'
       : `${profile.fullName} (व्यक्तिगत कार्यविवरण)`;
@@ -455,7 +511,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           <div className="min-w-[220px] flex-1">
             <NepaliDatePicker
               id="dash-date-filter"
-              label={granularity === 'daily' ? 'लक्षित मिति (वि.सं.)' : 'अन्तिम मिति (७ दिन)'}
+              label={granularity === 'daily' ? 'मिति (वि.सं.)' : 'अन्तिम मिति (७ दिन)'}
               value={selectedDate}
               onChange={setSelectedDate}
             />
@@ -596,7 +652,12 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
       {/* 4-Column KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        <div className="p-5">
+        <button
+          type="button"
+          onClick={() => showWorkDetails('छानिएको अवधिका कार्य विवरण', scopedWorkloads)}
+          aria-label="छानिएको अवधिका सबै कार्य विवरण खोल्नुहोस्"
+          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F2942]"
+        >
           <p className="text-xs font-medium text-slate-500">सम्पादित कुल कार्य संख्या</p>
           <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
             {toNepaliDigits(kpis.totalTasks)}
@@ -604,9 +665,14 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           <p className="text-[11px] text-slate-500 mt-1">
             छानिएको अवधि · {toNepaliDigits(scopedWorkloads.length)} अभिलेख
           </p>
-        </div>
+        </button>
 
-        <div className="p-5">
+        <button
+          type="button"
+          onClick={() => showWorkDetails('छानिएको अवधिका कार्य विवरण', scopedWorkloads)}
+          aria-label="छानिएको अवधिको कार्य समय विवरण खोल्नुहोस्"
+          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F2942]"
+        >
           <p className="text-xs font-medium text-slate-500">कुल कार्य समय</p>
           <p className="text-2xl font-bold text-[#0F2942] mt-1.5 tabular-nums">
             {formatMinutesNepali(kpis.totalMinutes)}
@@ -618,9 +684,19 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               : '०'}{' '}
             मिनेट प्रति कार्य
           </p>
-        </div>
+        </button>
 
-        <div className="p-5">
+        <button
+          type="button"
+          onClick={() =>
+            showWorkDetails(
+              'छानिएको अवधिका उजुरी छानविन कार्य विवरण',
+              scopedWorkloads.filter((entry) => entry.category === 'complaint_investigation')
+            )
+          }
+          aria-label="उजुरी प्राप्ति तथा फर्छ्यौटसँग सम्बन्धित कार्य विवरण खोल्नुहोस्"
+          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F2942]"
+        >
           <p className="text-xs font-medium text-slate-500">अवधिगत उजुरी (प्राप्त / फर्छ्यौट)</p>
           <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
             {toNepaliDigits(kpis.periodReceived)}{' '}
@@ -630,9 +706,22 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           <p className="text-[11px] text-slate-500 mt-1">
             अवधि भित्रको प्राप्ति र फर्छ्यौट
           </p>
-        </div>
+        </button>
 
-        <div className="p-5">
+        <button
+          type="button"
+          onClick={() =>
+            showWorkDetails(
+              'जिम्मेवारीअन्तर्गतका उजुरी छानविन कार्य विवरण',
+              workloads.filter(
+                (entry) =>
+                  matchesHierarchy(entry) && entry.category === 'complaint_investigation'
+              )
+            )
+          }
+          aria-label="बाँकी उजुरीसँग सम्बन्धित कार्य विवरण खोल्नुहोस्"
+          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F2942]"
+        >
           <p className="text-xs font-medium text-slate-500">जिम्मेवारीमा रहेको बाँकी उजुरी</p>
           <p className="text-2xl font-bold text-red-700 mt-1.5 tabular-nums">
             {toNepaliDigits(kpis.netPending)}
@@ -640,7 +729,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           <p className="text-[11px] text-slate-500 mt-1">
             खुद संचित बाँकी (प्राप्त − फर्छ्यौट)
           </p>
-        </div>
+        </button>
       </div>
 
       {workloadBalance && (
@@ -662,7 +751,15 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   row.minutes > workloadBalance.averageMinutes * 1.25 ||
                   row.pending > workloadBalance.averagePending * 1.25;
                 return (
-                  <div key={row.id} className="grid grid-cols-1 md:grid-cols-[minmax(150px,1fr)_2fr_auto] items-center gap-2">
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() =>
+                      showWorkDetails(`${row.name} का कार्य विवरण`, row.entries)
+                    }
+                    aria-label={`${row.name} का कार्य विवरण खोल्नुहोस्`}
+                    className="w-full text-left grid grid-cols-1 md:grid-cols-[minmax(150px,1fr)_2fr_auto] items-center gap-2 rounded-md p-1 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2942]"
+                  >
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-800 truncate">{row.name}</p>
                       <p className="text-[11px] text-slate-500">
@@ -679,7 +776,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                       बाँकी उजुरी: <span className="font-semibold">{toNepaliDigits(row.pending)}</span>
                       {highLoad && <span className="ml-2 text-red-700 font-semibold">उच्च भार</span>}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -718,8 +815,22 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 const hTasks = Math.round((pt.tasks / maxTrendVal) * 165);
                 const hRec = Math.round((pt.received / maxTrendVal) * 165);
                 const hDis = Math.round((pt.disposed / maxTrendVal) * 165);
+                const periodEntries = workloads.filter((entry) => {
+                  if (!matchesHierarchy(entry)) return false;
+                  if (pt.bsDate) return entry.bsDate === pt.bsDate;
+                  if (pt.bsMonth !== null) {
+                    return entry.bsYear === pt.bsYear && entry.bsMonth === pt.bsMonth;
+                  }
+                  return entry.bsYear === pt.bsYear;
+                });
                 return (
-                  <div key={pt.label} className="flex-1 flex flex-col items-center gap-1.5 group">
+                  <button
+                    key={pt.label}
+                    type="button"
+                    onClick={() => showWorkDetails(`${pt.label} का कार्य विवरण`, periodEntries)}
+                    aria-label={`${pt.label} अवधिका कार्य विवरण खोल्नुहोस्`}
+                    className="flex-1 flex flex-col items-center gap-1.5 group rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2942]"
+                  >
                     <div className="flex items-end gap-1 h-44 w-full justify-center">
                       <div
                         title={`कार्य: ${pt.tasks}`}
@@ -740,7 +851,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     <span className="text-[10px] text-slate-600 text-center truncate max-w-full">
                       {pt.label}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -756,7 +867,18 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             {categoryStats.map((c) => {
               const pct = Math.round((c.minutes / maxCatMinutes) * 100);
               return (
-                <div key={c.id} className="space-y-1">
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() =>
+                    showWorkDetails(
+                      `${c.label} का कार्य विवरण`,
+                      scopedWorkloads.filter((entry) => entry.category === c.id)
+                    )
+                  }
+                  aria-label={`${c.label} का कार्य विवरण खोल्नुहोस्`}
+                  className="w-full text-left space-y-1 rounded px-1 py-0.5 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2942]"
+                >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-800">{c.label}</span>
                     <span className="text-slate-600 tabular-nums">
@@ -769,7 +891,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                       style={{ width: `${pct}%`, backgroundColor: c.color }}
                     />
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -790,9 +912,21 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           {stageStats.map((st, idx) => {
             const pct = Math.round((st.count / maxStageCount) * 100);
             return (
-              <div
+              <button
                 key={st.id}
-                className="border border-slate-200 rounded-md p-3 bg-slate-50/50 flex flex-col justify-between gap-2"
+                type="button"
+                onClick={() =>
+                  showWorkDetails(
+                    `${st.label} चरणका कार्य विवरण`,
+                    scopedWorkloads.filter(
+                      (entry) =>
+                        entry.category === 'complaint_investigation' &&
+                        entry.investigationStage === st.id
+                    )
+                  )
+                }
+                aria-label={`${st.label} चरणका कार्य विवरण खोल्नुहोस्`}
+                className="border border-slate-200 rounded-md p-3 bg-slate-50/50 flex flex-col justify-between gap-2 text-left hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2942]"
               >
                 <div className="text-[11px] font-medium text-slate-600 leading-snug">
                   {toNepaliDigits(idx + 1)}. {st.shortLabel}
@@ -808,7 +942,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     />
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -899,7 +1033,16 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                               title={infoText}
                               aria-label={`${infoText}; दिनका विवरण खोल्नुहोस्`}
                               aria-pressed={selectedHeatmapDate === fullBs}
-                              onClick={() => setSelectedHeatmapDate(fullBs)}
+                              onClick={() => {
+                                setSelectedHeatmapDate(fullBs);
+                                showWorkDetails(
+                                  `${formatBsDateNepali(fullBs)} का कार्य विवरण`,
+                                  workloads.filter(
+                                    (entry) =>
+                                      entry.bsDate === fullBs && matchesHierarchy(entry)
+                                  )
+                                );
+                              }}
                               onMouseEnter={() => setHoveredCell(infoText)}
                               onMouseLeave={() => setHoveredCell(null)}
                               className={`w-4 h-4 rounded-xs border border-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F2942] ${
@@ -992,7 +1135,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {officerMatrix.map((row) => (
-                  <tr key={row.name}>
+                  <tr key={row.id}>
                     <td className="py-2.5 px-3">
                       <div className="font-semibold text-slate-900">{row.name}</div>
                       <div className="text-[11px] text-slate-500">{row.shakha}</div>
@@ -1009,11 +1152,22 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                           : 'bg-blue-100 text-blue-900';
                       return (
                         <td key={c.id} className="py-2 px-2 text-center">
-                          <span
+                          <button
+                            type="button"
+                            onClick={() =>
+                              showWorkDetails(
+                                `${row.name} · ${c.label} का कार्य विवरण`,
+                                scopedWorkloads.filter(
+                                  (entry) =>
+                                    entry.officerId === row.id && entry.category === c.id
+                                )
+                              )
+                            }
+                            aria-label={`${row.name} को ${c.label} का कार्य विवरण खोल्नुहोस्`}
                             className={`inline-block min-w-8 py-1 px-2 rounded font-semibold tabular-nums ${bg}`}
                           >
                             {toNepaliDigits(cnt)}
-                          </span>
+                          </button>
                         </td>
                       );
                     })}
@@ -1030,6 +1184,88 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
       {/* Nepal 77-District Choropleth Map */}
       <NepalChoroplethMap workloads={scopedWorkloads} complaints={scopedComplaints} />
+      {workDetails &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/50 p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setWorkDetails(null);
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="work-details-title"
+              className="w-full max-w-3xl max-h-[85vh] overflow-hidden rounded-xl bg-white shadow-2xl"
+            >
+              <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+                <div>
+                  <h3 id="work-details-title" className="text-base font-bold text-slate-900">
+                    {workDetails.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {toNepaliDigits(workDetails.entries.length)} अभिलेख · कुल समय{' '}
+                    {formatMinutesNepali(
+                      workDetails.entries.reduce(
+                        (total, entry) => total + entry.durationMinutes,
+                        0
+                      )
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWorkDetails(null)}
+                  aria-label="कार्य विवरण बन्द गर्नुहोस्"
+                  className="shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </header>
+              <div className="max-h-[calc(85vh-5rem)] overflow-y-auto px-5">
+                {workDetails.entries.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-slate-500">
+                    यस चयनका लागि कार्य अभिलेख उपलब्ध छैन।
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {workDetails.entries.map((entry) => (
+                      <article
+                        key={entry.id}
+                        className="grid gap-2 py-3 text-xs sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
+                      >
+                        <div>
+                          <p className="font-semibold text-slate-900">{entry.officerName}</p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {formatBsDateNepali(entry.bsDate)} · {getShakhaById(entry.shakhaId)?.name}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium text-slate-800">{entry.subject}</p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {getCategoryLabel(entry.category)}
+                            {entry.investigationStage
+                              ? ` · ${getStageShortLabel(entry.investigationStage)}`
+                              : ''}
+                          </p>
+                        </div>
+                        <div className="text-left sm:text-right">
+                          <p className="font-semibold tabular-nums text-[#0F2942]">
+                            {formatMinutesNepali(entry.durationMinutes)}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {toNepaliDigits(entry.taskCount)} कार्य
+                          </p>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

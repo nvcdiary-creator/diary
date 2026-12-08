@@ -100,6 +100,7 @@ service cloud.firestore {
         'memo_decision',
         'implementation_letter',
         'implementation_followup',
+        'disposed',
         'other'
       ];
     }

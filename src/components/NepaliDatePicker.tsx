@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   BS_MONTHS,
@@ -34,6 +35,41 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
   const [viewYear, setViewYear] = useState(initial.year);
   const [viewMonth, setViewMonth] = useState(initial.month);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const [popoverPosition, setPopoverPosition] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
+  const updatePopoverPosition = () => {
+    const anchor = triggerRef.current?.getBoundingClientRect();
+    if (!anchor) return;
+
+    const width = Math.min(320, window.innerWidth - 16);
+    const height = popupRef.current?.getBoundingClientRect().height || 380;
+    let top = anchor.bottom + 6;
+    if (top + height > window.innerHeight - 8) {
+      const above = anchor.top - height - 6;
+      top = above >= 8 ? above : Math.max(8, window.innerHeight - height - 8);
+    }
+
+    setPopoverPosition({
+      top,
+      left: Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8)),
+      width,
+    });
+  };
+
+  const toggleCalendar = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    updatePopoverPosition();
+    setOpen(true);
+  };
 
   useEffect(() => {
     const parsed = parseBsDate(value || getCurrentBsDate());
@@ -44,12 +80,33 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
   useEffect(() => {
     if (!open) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        !popupRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPopoverPosition(null);
+      return;
+    }
+
+    const reposition = () => updatePopoverPosition();
+    reposition();
+    window.addEventListener('resize', reposition);
+    window.addEventListener('scroll', reposition, true);
+    return () => {
+      window.removeEventListener('resize', reposition);
+      window.removeEventListener('scroll', reposition, true);
+    };
   }, [open]);
 
   const cal = getCalendar();
@@ -103,7 +160,8 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
   const years = Array.from({ length: maxYear - minYear + 1 }, (_, i) => minYear + i);
 
   return (
-    <div ref={containerRef} className="relative">
+    <>
+      <div ref={containerRef} className="relative">
       {label && (
         <label htmlFor={id} className="block text-xs font-medium text-slate-700 mb-1.5">
           {label}
@@ -111,9 +169,10 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
       )}
       <button
         id={id}
+        ref={triggerRef}
         type="button"
         disabled={disabled}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggleCalendar}
         className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942] disabled:bg-slate-100 disabled:text-slate-500 transition-colors"
       >
         <span className="truncate tabular-nums">
@@ -121,9 +180,19 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
         </span>
         <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
       </button>
-
-      {open && (
-        <div className="absolute z-50 mt-1.5 w-80 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
+      </div>
+      {open &&
+        popoverPosition &&
+        createPortal(
+          <div
+            ref={popupRef}
+            className="fixed z-[1000] max-h-[calc(100vh-1rem)] overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg"
+            style={{
+              top: popoverPosition.top,
+              left: popoverPosition.left,
+              width: popoverPosition.width,
+            }}
+          >
           <div className="bg-[#0F2942] text-white px-3 py-2.5 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -231,8 +300,9 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
               बन्द गर्नुहोस्
             </button>
           </div>
-        </div>
-      )}
-    </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 };

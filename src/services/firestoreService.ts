@@ -445,11 +445,8 @@ export async function updateStaffProfileAdmin(
     });
   }
 
-  if (input.role === 'admin') {
-    batch.set(doc(db, 'admins', targetUid), {
-      uid: targetUid,
-      createdAt: serverTimestamp(),
-    });
+  if (input.role !== 'admin' || input.status !== 'active') {
+    batch.delete(doc(db, 'admins', targetUid));
   }
 
   try {

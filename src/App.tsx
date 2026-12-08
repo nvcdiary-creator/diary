@@ -15,7 +15,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
-import { ROLE_LABELS, getShakhaById } from './constants/orgStructure';
+import { ROLE_LABELS, getMahashakhaById, getShakhaById } from './constants/orgStructure';
 import {
   bootstrapAdminProfile,
   deleteSeededSampleRecordsAdmin,
@@ -421,7 +421,9 @@ export default function App() {
               </p>
               {profile.role !== 'admin' && (
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                  {getShakhaById(profile.shakhaId)?.name}
+                  {profile.role === 'mahashakha'
+                    ? getMahashakhaById(profile.mahashakhaId)?.name
+                    : getShakhaById(profile.shakhaId)?.name}
                 </p>
               )}
             </div>

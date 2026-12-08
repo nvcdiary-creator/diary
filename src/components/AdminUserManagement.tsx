@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { UserPlus, Pencil, Trash2, Check, X, Shield } from 'lucide-react';
 import {
   MAHASHAKHA_LIST,
+  NATIONAL_VIGILANCE_CENTER_ID,
+  NATIONAL_VIGILANCE_CENTER_NAME,
   ROLE_LABELS,
   STATUS_LABELS,
   getMahashakhaById,
   getShakhaById,
+  getShakhaName,
   normalizeOfficialTitle,
 } from '../constants/orgStructure';
 import {
@@ -137,6 +140,10 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const savedShakhaId =
+      role !== 'admin' && shakhaId === NATIONAL_VIGILANCE_CENTER_ID
+        ? MAHASHAKHA_LIST[0]?.shakhas[0]?.id || ''
+        : shakhaId;
     const savedMinistries = isMultiAssignmentRole(role)
       ? assignedMinistries
       : assignedMinistries.slice(0, 1);
@@ -155,7 +162,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
           fullName,
           designation,
           role,
-          shakhaId,
+          shakhaId: savedShakhaId,
           assignedMinistries: savedMinistries,
           assignedProvinces: savedProvinces,
           status,
@@ -166,7 +173,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
           fullName,
           designation,
           role,
-          shakhaId,
+          shakhaId: savedShakhaId,
           assignedMinistries: savedMinistries,
           assignedProvinces: savedProvinces,
           status,
@@ -179,7 +186,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
           fullName,
           designation,
           role,
-          shakhaId,
+          shakhaId: savedShakhaId,
           assignedMinistries: savedMinistries,
           assignedProvinces: savedProvinces,
           status,
@@ -344,7 +351,13 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
               </label>
               <select
                 value={role}
-                onChange={(e) => setRole(e.target.value as Role)}
+                onChange={(e) => {
+                  const nextRole = e.target.value as Role;
+                  setRole(nextRole);
+                  if (nextRole !== 'admin' && !getShakhaById(shakhaId)) {
+                    setShakhaId(MAHASHAKHA_LIST[0]?.shakhas[0]?.id || '');
+                  }
+                }}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
               >
                 <option value="officer">{ROLE_LABELS.officer}</option>
@@ -359,19 +372,40 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                 महाशाखा र शाखा *
               </label>
               <select
-                value={shakhaId}
-                onChange={(e) => setShakhaId(e.target.value)}
+                value={
+                  role === 'mahashakha'
+                    ? getShakhaById(shakhaId)?.mahashakhaId || MAHASHAKHA_LIST[0]?.id || ''
+                    : shakhaId
+                }
+                onChange={(e) => {
+                  if (role === 'mahashakha') {
+                    const selectedMahashakha = getMahashakhaById(e.target.value);
+                    const firstShakhaId = selectedMahashakha?.shakhas[0]?.id;
+                    if (firstShakhaId) setShakhaId(firstShakhaId);
+                  } else {
+                    setShakhaId(e.target.value);
+                  }
+                }}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
               >
-                {MAHASHAKHA_LIST.map((m) => (
-                  <optgroup key={m.id} label={`${m.code}. ${m.name}`}>
-                    {m.shakhas.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code}) {s.name}
+                <option value={NATIONAL_VIGILANCE_CENTER_ID} disabled={role !== 'admin'}>
+                  {NATIONAL_VIGILANCE_CENTER_NAME}
+                </option>
+                {role === 'mahashakha'
+                  ? MAHASHAKHA_LIST.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.code}. {m.name}
                       </option>
+                    ))
+                  : MAHASHAKHA_LIST.map((m) => (
+                      <optgroup key={m.id} label={`${m.code}. ${m.name}`}>
+                        {m.shakhas.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.code}) {s.name}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
-                  </optgroup>
-                ))}
               </select>
             </div>
 
@@ -542,7 +576,6 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
             <tbody className="divide-y divide-slate-100 text-xs">
               {staffList.map((s) => {
                 const m = getMahashakhaById(s.mahashakhaId);
-                const sh = getShakhaById(s.shakhaId);
                 const isSelf = s.uid === currentUser.uid;
                 return (
                   <tr key={s.uid} className="hover:bg-slate-50/70">
@@ -556,8 +589,15 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-slate-800 font-medium">{sh?.name || s.shakhaId}</div>
-                      <div className="text-slate-500">{m?.shortName || s.mahashakhaId}</div>
+                      <div className="text-slate-800 font-medium">
+                        {s.role === 'mahashakha'
+                          ? m?.name || s.mahashakhaId
+                          : getShakhaName(s.shakhaId) || s.shakhaId}
+                      </div>
+                      {s.role !== 'mahashakha' &&
+                        s.shakhaId !== NATIONAL_VIGILANCE_CENTER_ID && (
+                          <div className="text-slate-500">{m?.shortName || s.mahashakhaId}</div>
+                        )}
                     </td>
                     <td className="py-3 px-4 font-medium text-slate-800">
                       {ROLE_LABELS[s.role]}
@@ -665,7 +705,6 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {unclaimedInvites.map((inv) => {
-                  const sh = getShakhaById(inv.shakhaId);
                   return (
                     <tr key={inv.id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-4">
@@ -674,7 +713,9 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                           {inv.designation} · {inv.email}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-slate-700">{sh?.name || inv.shakhaId}</td>
+                      <td className="py-3 px-4 text-slate-700">
+                        {getShakhaName(inv.shakhaId) || inv.shakhaId}
+                      </td>
                       <td className="py-3 px-4">
                         <div className="text-slate-800">
                           {getAssignedMinistries(inv).join(', ') || 'सामान्य'}

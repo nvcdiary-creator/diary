@@ -122,12 +122,20 @@ export const MAHASHAKHA_LIST: MahashakhaDef[] = [
 
 export const ALL_SHAKHAS: ShakhaDef[] = MAHASHAKHA_LIST.flatMap((m) => m.shakhas);
 
+export const NATIONAL_VIGILANCE_CENTER_ID = 'national_vigilance_center';
+export const NATIONAL_VIGILANCE_CENTER_NAME = 'राष्ट्रिय सतर्कता केन्द्र';
+
 export function getMahashakhaById(id: string): MahashakhaDef | undefined {
   return MAHASHAKHA_LIST.find((m) => m.id === id);
 }
 
 export function getShakhaById(id: string): ShakhaDef | undefined {
   return ALL_SHAKHAS.find((s) => s.id === id);
+}
+
+export function getShakhaName(id: string): string | undefined {
+  if (id === NATIONAL_VIGILANCE_CENTER_ID) return NATIONAL_VIGILANCE_CENTER_NAME;
+  return getShakhaById(id)?.name;
 }
 
 export const WORKLOAD_CATEGORIES: { id: WorkloadCategory; label: string; color: string }[] = [
@@ -160,12 +168,21 @@ export const COMPLAINT_STAGES: { id: ComplaintStage; label: string; shortLabel: 
   { id: 'other', label: 'अन्य', shortLabel: 'अन्य' },
 ];
 
+export const COMPLAINT_LOG_STAGES: {
+  id: ComplaintStage;
+  label: string;
+  shortLabel: string;
+}[] = [
+  ...COMPLAINT_STAGES,
+  { id: 'disposed', label: 'फर्छ्यौट', shortLabel: 'फर्छ्यौट' },
+];
+
 export function getStageLabel(stage: string): string {
-  return COMPLAINT_STAGES.find((s) => s.id === stage)?.label ?? stage;
+  return COMPLAINT_LOG_STAGES.find((s) => s.id === stage)?.label ?? stage;
 }
 
 export function getStageShortLabel(stage: string): string {
-  return COMPLAINT_STAGES.find((s) => s.id === stage)?.shortLabel ?? stage;
+  return COMPLAINT_LOG_STAGES.find((s) => s.id === stage)?.shortLabel ?? stage;
 }
 
 export const ROLE_LABELS: Record<Role, string> = {

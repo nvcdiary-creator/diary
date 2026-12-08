@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { UserCheck, LogOut } from 'lucide-react';
 import {
   MAHASHAKHA_LIST,
+  NATIONAL_VIGILANCE_CENTER_ID,
+  NATIONAL_VIGILANCE_CENTER_NAME,
   ROLE_LABELS,
   getMahashakhaById,
   getShakhaById,
@@ -164,7 +166,9 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                 प्रशासकद्वारा पूर्व-निर्धारित भूमिका प्राप्त भयो: {ROLE_LABELS[pendingInvite.role]}
               </p>
               <p>
-                महाशाखा: {selectedMahashakha?.name} · शाखा: {selectedShakha?.name}
+                {shakhaId === NATIONAL_VIGILANCE_CENTER_ID
+                  ? NATIONAL_VIGILANCE_CENTER_NAME
+                  : `महाशाखा: ${selectedMahashakha?.name} · शाखा: ${selectedShakha?.name}`}
               </p>
             </div>
           )}
@@ -217,6 +221,11 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
               onChange={(e) => setShakhaId(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942] disabled:bg-slate-100"
             >
+              {role === 'admin' && (
+                <option value={NATIONAL_VIGILANCE_CENTER_ID}>
+                  {NATIONAL_VIGILANCE_CENTER_NAME}
+                </option>
+              )}
               {MAHASHAKHA_LIST.map((m) => (
                 <optgroup key={m.id} label={`${m.code}. ${m.name}`}>
                   {m.shakhas.map((s) => (
@@ -232,7 +241,11 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md space-y-1 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-slate-600">सम्बन्धित महाशाखा:</span>
-              <span className="font-semibold text-slate-900">{selectedMahashakha?.name}</span>
+              <span className="font-semibold text-slate-900">
+                {shakhaId === NATIONAL_VIGILANCE_CENTER_ID
+                  ? NATIONAL_VIGILANCE_CENTER_NAME
+                  : selectedMahashakha?.name}
+              </span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-slate-600">तोकिएको सुपरीवेक्षक (शाखा प्रमुख):</span>

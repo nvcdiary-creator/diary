@@ -20,6 +20,7 @@ export type ComplaintStage =
   | 'memo_decision'
   | 'implementation_letter'
   | 'implementation_followup'
+  | 'disposed'
   | 'other';
 
 export type TimeGranularity = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'annual';

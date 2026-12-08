@@ -4,8 +4,9 @@ import {
   MAHASHAKHA_LIST,
   ROLE_LABELS,
   STATUS_LABELS,
+  NATIONAL_VIGILANCE_CENTER_ID,
   getMahashakhaById,
-  getShakhaById,
+  getShakhaName,
   normalizeOfficialTitle,
 } from '../constants/orgStructure';
 import { ComplaintLog, StaffProfile, WorkloadEntry } from '../types/nvc';
@@ -26,6 +27,8 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
   complaints,
 }) => {
   const nepalData = getNepalData();
+  const isNationalCenterAdmin =
+    profile.role === 'admin' && profile.shakhaId === NATIONAL_VIGILANCE_CENTER_ID;
   const visibleMahashakhas =
     profile.role === 'admin'
       ? MAHASHAKHA_LIST
@@ -55,9 +58,11 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
         <div>
           <span className="text-slate-500 block">तपाईंको कार्यरत महाशाखा / शाखा</span>
           <span className="text-sm font-bold text-slate-900 mt-0.5 block">
-            {getShakhaById(profile.shakhaId)?.name}
+            {getShakhaName(profile.shakhaId)}
           </span>
-          <span className="text-slate-600">{getMahashakhaById(profile.mahashakhaId)?.name}</span>
+          {!isNationalCenterAdmin && (
+            <span className="text-slate-600">{getMahashakhaById(profile.mahashakhaId)?.name}</span>
+          )}
         </div>
         <div>
           <span className="text-slate-500 block">तोकिएको सुपरीवेक्षक</span>
