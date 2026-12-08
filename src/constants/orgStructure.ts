@@ -137,6 +137,7 @@ export const WORKLOAD_CATEGORIES: { id: WorkloadCategory; label: string; color: 
   { id: 'meeting_prep', label: 'बैठक तयारी', color: '#0F766E' },
   { id: 'correspondence', label: 'पत्राचार', color: '#B45309' },
   { id: 'technical_audit', label: 'प्राविधिक परीक्षण', color: '#4338CA' },
+  { id: 'asset_declaration', label: 'सम्पत्ति विवरण सम्बन्धी', color: '#7C3AED' },
   { id: 'other', label: 'अन्य कार्य', color: '#475569' },
 ];
 
@@ -156,6 +157,7 @@ export const COMPLAINT_STAGES: { id: ComplaintStage; label: string; shortLabel: 
   { id: 'memo_decision', label: 'निर्णयका लागि टीप्पणी पेश', shortLabel: 'टीप्पणी पेश' },
   { id: 'implementation_letter', label: 'निर्णय कार्यान्वयनका लागि लेखी पठाउने', shortLabel: 'कार्यान्वयन पत्र' },
   { id: 'implementation_followup', label: 'निर्णय कार्यान्वयनको जानकारी माग', shortLabel: 'जानकारी माग' },
+  { id: 'other', label: 'अन्य', shortLabel: 'अन्य' },
 ];
 
 export function getStageLabel(stage: string): string {

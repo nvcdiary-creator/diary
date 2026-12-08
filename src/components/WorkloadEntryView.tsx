@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Plus, Trash2, Search, Download, Check, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Plus, Trash2, Search, Download, Check, X, Copy, Pencil } from 'lucide-react';
 import {
   COMPLAINT_STAGES,
   WORKLOAD_CATEGORIES,
@@ -7,8 +7,17 @@ import {
   getShakhaById,
   getStageShortLabel,
 } from '../constants/orgStructure';
-import { createWorkloadEntry, deleteWorkloadEntry } from '../services/firestoreService';
-import { StaffProfile, WorkloadCategory, WorkloadEntry } from '../types/nvc';
+import {
+  createWorkloadEntry,
+  deleteWorkloadEntry,
+  updateWorkloadEntry,
+} from '../services/firestoreService';
+import {
+  StaffProfile,
+  WorkloadCategory,
+  WorkloadEntry,
+  WorkloadEntryInput,
+} from '../types/nvc';
 import {
   formatBsDateNepali,
   formatMinutesNepali,
@@ -19,6 +28,64 @@ import {
 } from '../utils/nepaliBridge';
 import { ALL_MINISTRIES, getAssignedMinistries, getAssignedProvinces } from '../utils/staffAssignments';
 import { NepaliDatePicker } from './NepaliDatePicker';
+
+interface WorkloadLocationDefaults {
+  ministry: string;
+  province: number;
+  district: string;
+  municipality: string;
+}
+
+function isWorkloadLocationDefaults(value: unknown): value is WorkloadLocationDefaults {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'ministry' in value &&
+    typeof value.ministry === 'string' &&
+    'province' in value &&
+    typeof value.province === 'number' &&
+    'district' in value &&
+    typeof value.district === 'string' &&
+    'municipality' in value &&
+    typeof value.municipality === 'string'
+  );
+}
+
+function readLocationDefaults(
+  key: string,
+  fallback: WorkloadLocationDefaults,
+  nepalData: ReturnType<typeof getNepalData>
+): WorkloadLocationDefaults {
+  try {
+    const stored = window.localStorage.getItem(key);
+    if (!stored) return fallback;
+    const parsed: unknown = JSON.parse(stored);
+    if (!isWorkloadLocationDefaults(parsed)) {
+      throw new Error('Stored workload location has an invalid shape.');
+    }
+
+    const province = nepalData.DISTRICTS[parsed.province] ? parsed.province : fallback.province;
+    const districts = nepalData.DISTRICTS[province] || [];
+    const district = districts.includes(parsed.district)
+      ? parsed.district
+      : districts[0] || fallback.district;
+    const municipalities = getMunicipalitiesForDistrict(province, district);
+    return {
+      ministry:
+        parsed.ministry === ALL_MINISTRIES || nepalData.MINISTRIES.includes(parsed.ministry)
+          ? parsed.ministry
+          : fallback.ministry,
+      province,
+      district,
+      municipality: municipalities.includes(parsed.municipality)
+        ? parsed.municipality
+        : municipalities[0] || '',
+    };
+  } catch (error) {
+    console.warn('Could not restore workload location defaults.', error);
+    return fallback;
+  }
+}
 
 interface WorkloadEntryViewProps {
   profile: StaffProfile;
@@ -41,24 +108,48 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
     assignedMinistries.find((assigned) => assigned !== ALL_MINISTRIES) ||
     nepalData.MINISTRIES[0] ||
     '';
+  const defaultsKey = `nvc:workload-location:${profile.uid}`;
+  const fallbackDefaults = {
+    ministry: initialMinistry,
+    province: initialProvince,
+    district: initialDistrict,
+    municipality: initialMunis[0] || '',
+  };
+  const [initialDefaults] = useState(() =>
+    readLocationDefaults(defaultsKey, fallbackDefaults, nepalData)
+  );
 
   const [bsDate, setBsDate] = useState(getCurrentBsDate());
   const [category, setCategory] = useState<WorkloadCategory>('complaint_investigation');
   const [investigationStage, setInvestigationStage] = useState('entry');
   const [subject, setSubject] = useState('');
-  const [ministry, setMinistry] = useState(initialMinistry);
-  const [province, setProvince] = useState<number>(initialProvince);
-  const [district, setDistrict] = useState<string>(initialDistrict);
-  const [municipality, setMunicipality] = useState<string>(initialMunis[0] || '');
+  const [ministry, setMinistry] = useState(initialDefaults.ministry);
+  const [province, setProvince] = useState<number>(initialDefaults.province);
+  const [district, setDistrict] = useState<string>(initialDefaults.district);
+  const [municipality, setMunicipality] = useState<string>(initialDefaults.municipality);
   const [taskCount, setTaskCount] = useState<number>(1);
   const [durationMinutes, setDurationMinutes] = useState<number>(60);
   const [remarks, setRemarks] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageType, setMessageType] = useState<'success' | 'error'>('success');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState<WorkloadEntry | null>(null);
+  const [duplicatingEntry, setDuplicatingEntry] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        defaultsKey,
+        JSON.stringify({ ministry, province, district, municipality })
+      );
+    } catch (error) {
+      console.warn('Could not save workload location defaults.', error);
+    }
+  }, [defaultsKey, ministry, province, district, municipality]);
 
   const provinceDistricts = useMemo(
     () => nepalData.DISTRICTS[province] || [],
@@ -88,28 +179,55 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim()) return;
+    const wasEditing = Boolean(editingEntry);
+    const wasDuplicating = duplicatingEntry;
+    const input: WorkloadEntryInput = {
+      bsDate,
+      category,
+      investigationStage: category === 'complaint_investigation' ? investigationStage : '',
+      subject: subject.trim(),
+      ministry,
+      province,
+      district,
+      municipality,
+      taskCount,
+      durationMinutes,
+      remarks,
+    };
     setSubmitting(true);
     setMessage(null);
     try {
-      await createWorkloadEntry(profile, {
-        bsDate,
-        category,
-        investigationStage: category === 'complaint_investigation' ? investigationStage : '',
-        subject: subject.trim(),
-        ministry,
-        province,
-        district,
-        municipality,
-        taskCount,
-        durationMinutes,
-        remarks,
-      });
+      if (editingEntry) {
+        await updateWorkloadEntry(editingEntry.id, input);
+      } else {
+        await createWorkloadEntry(profile, input);
+      }
+      setEditingEntry(null);
+      setDuplicatingEntry(false);
+      setBsDate(getCurrentBsDate());
       setSubject('');
       setRemarks('');
       setTaskCount(1);
-      setMessage('दैनिक कार्यसम्पादन विवरण सफलतापूर्वक अभिलेख गरियो।');
-      await onRefresh();
+      setMessageType('success');
+      setMessage(
+        wasEditing
+          ? 'कार्य विवरण सफलतापूर्वक सम्पादन गरियो।'
+          : wasDuplicating
+          ? 'दोहोर्‍याइएको कार्य विवरण अभिलेख गरियो।'
+          : 'दैनिक कार्यसम्पादन विवरण सफलतापूर्वक अभिलेख गरियो।'
+      );
+      try {
+        await onRefresh();
+      } catch (refreshError) {
+        setMessageType('error');
+        setMessage(
+          `अभिलेख सुरक्षित भयो, तर सूची अद्यावधिक गर्न सकिएन: ${
+            refreshError instanceof Error ? refreshError.message : 'अज्ञात त्रुटि'
+          }`
+        );
+      }
     } catch (err) {
+      setMessageType('error');
       setMessage(err instanceof Error ? err.message : 'अभिलेख सुरक्षित गर्न सकिएन।');
     } finally {
       setSubmitting(false);
@@ -117,9 +235,46 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    await deleteWorkloadEntry(id);
-    setConfirmDeleteId(null);
-    await onRefresh();
+    try {
+      await deleteWorkloadEntry(id);
+      setConfirmDeleteId(null);
+      setMessageType('success');
+      setMessage('कार्य अभिलेख हटाइयो।');
+      try {
+        await onRefresh();
+      } catch (refreshError) {
+        setMessageType('error');
+        setMessage(
+          `अभिलेख हटाइयो, तर सूची अद्यावधिक गर्न सकिएन: ${
+            refreshError instanceof Error ? refreshError.message : 'अज्ञात त्रुटि'
+          }`
+        );
+      }
+    } catch (err) {
+      setMessageType('error');
+      setMessage(err instanceof Error ? err.message : 'अभिलेख हटाउन सकिएन।');
+    }
+  };
+
+  const loadEntryIntoForm = (entry: WorkloadEntry, duplicate: boolean) => {
+    setEditingEntry(duplicate ? null : entry);
+    setDuplicatingEntry(duplicate);
+    setBsDate(duplicate ? getCurrentBsDate() : entry.bsDate);
+    setCategory(entry.category);
+    setInvestigationStage(entry.investigationStage || 'entry');
+    setSubject(entry.subject);
+    setMinistry(entry.ministry);
+    setProvince(entry.province);
+    setDistrict(entry.district);
+    setMunicipality(entry.municipality);
+    setTaskCount(entry.taskCount);
+    setDurationMinutes(entry.durationMinutes);
+    setRemarks(entry.remarks);
+    setMessage(null);
+    document.getElementById('workload-entry-form')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   };
 
   const filteredEntries = useMemo(() => {
@@ -135,6 +290,12 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
       );
     });
   }, [entries, filterCategory, searchTerm]);
+
+  const todayMinutes = entries
+    .filter((entry) => entry.officerId === profile.uid && entry.bsDate === getCurrentBsDate())
+    .reduce((total, entry) => total + entry.durationMinutes, 0);
+  const dailyTargetMinutes = 8 * 60;
+  const dailyProgress = Math.min(100, (todayMinutes / dailyTargetMinutes) * 100);
 
   const exportCsv = () => {
     const headers = [
@@ -195,20 +356,63 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
         </button>
       </div>
 
+      <section className="bg-white border border-slate-200 rounded-lg p-4">
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">आजको कार्य समय</h3>
+            <p className="text-xs text-slate-500">दैनिक मानक: ८ घण्टा</p>
+          </div>
+          <span className="text-sm font-bold text-[#0F2942] tabular-nums">
+            {formatMinutesNepali(todayMinutes)} / ८ घण्टा
+          </span>
+        </div>
+        <div
+          className="h-2.5 rounded-full bg-slate-100 overflow-hidden"
+          role="progressbar"
+          aria-label="आजको कार्य समयको प्रगति"
+          aria-valuemin={0}
+          aria-valuemax={dailyTargetMinutes}
+          aria-valuenow={Math.min(todayMinutes, dailyTargetMinutes)}
+        >
+          <div
+            className="h-full rounded-full bg-emerald-600 transition-all"
+            style={{ width: `${dailyProgress}%` }}
+          />
+        </div>
+        <p className="text-[11px] text-slate-500 mt-1.5">
+          {todayMinutes >= dailyTargetMinutes
+            ? 'आजको मानक कार्य समय पूरा भयो।'
+            : `${formatMinutesNepali(dailyTargetMinutes - todayMinutes)} बाँकी`}
+        </p>
+      </section>
+
       {/* Entry Form */}
       <form
+        id="workload-entry-form"
         onSubmit={handleSubmit}
         className="bg-white border border-slate-200 rounded-lg p-5 space-y-4"
       >
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-          <h3 className="text-sm font-semibold text-slate-900">नयाँ कार्य विवरण प्रविष्टि</h3>
+          <h3 className="text-sm font-semibold text-slate-900">
+            {editingEntry
+              ? 'कार्य विवरण सम्पादन'
+              : duplicatingEntry
+              ? 'दोहोर्‍याइएको कार्य विवरण'
+              : 'नयाँ कार्य विवरण प्रविष्टि'}
+          </h3>
           <span className="text-xs text-slate-500">
             प्रविष्टिकर्ता: {profile.fullName} · {getShakhaById(profile.shakhaId)?.name}
           </span>
         </div>
 
         {message && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-md text-xs text-emerald-900 flex items-center justify-between">
+          <div
+            className={`p-3 rounded-md text-xs flex items-center justify-between ${
+              messageType === 'error'
+                ? 'bg-red-50 border border-red-200 text-red-900'
+                : 'bg-emerald-50 border border-emerald-200 text-emerald-900'
+            }`}
+          >
             <span>{message}</span>
             <button type="button" onClick={() => setMessage(null)}>
               <X className="w-4 h-4" />
@@ -226,7 +430,7 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1.5">
-              कार्यको प्रकार / श्रेणी *
+              कार्यको प्रकार *
             </label>
             <select
               value={category}
@@ -273,6 +477,7 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
                     {m}
                   </option>
                 ))}
+                <option value="अन्य">अन्य</option>
               </select>
             </div>
           )}
@@ -292,6 +497,7 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
                     {m}
                   </option>
                 ))}
+                <option value="अन्य">अन्य</option>
               </select>
             </div>
           )}
@@ -417,14 +623,35 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
           </div>
         </div>
 
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end gap-2 pt-2">
+          {(editingEntry || duplicatingEntry) && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingEntry(null);
+                setDuplicatingEntry(false);
+                setBsDate(getCurrentBsDate());
+                setSubject('');
+                setRemarks('');
+                setTaskCount(1);
+                setMessage(null);
+              }}
+              className="px-4 py-2.5 text-sm font-medium border border-slate-300 rounded-md text-slate-700 hover:bg-slate-50"
+            >
+              रद्द गर्नुहोस्
+            </button>
+          )}
           <button
             type="submit"
             disabled={submitting || profile.status !== 'active'}
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#0F2942] hover:bg-[#17395B] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            {submitting ? 'सुरक्षित हुँदैछ...' : 'कार्य अभिलेख थप्नुहोस्'}
+            {editingEntry ? <Pencil className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            {submitting
+              ? 'सुरक्षित हुँदैछ...'
+              : editingEntry
+              ? 'परिवर्तन सुरक्षित गर्नुहोस्'
+              : 'कार्य अभिलेख थप्नुहोस्'}
           </button>
         </div>
       </form>
@@ -481,7 +708,7 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredEntries.map((entry) => {
-                  const canDelete =
+                  const canManage =
                     profile.role === 'admin' || entry.officerId === profile.uid;
                   return (
                     <tr key={entry.id} className="hover:bg-slate-50/70">
@@ -518,8 +745,28 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
                         {formatMinutesNepali(entry.durationMinutes)}
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {canDelete && (
+                        {canManage && (
                           <>
+                            <button
+                              type="button"
+                              onClick={() => loadEntryIntoForm(entry, false)}
+                              disabled={submitting}
+                              className="p-1.5 text-slate-500 hover:text-[#0F2942] rounded hover:bg-slate-100 disabled:opacity-50"
+                              title="सम्पादन गर्नुहोस्"
+                              aria-label={`${entry.subject} सम्पादन गर्नुहोस्`}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => loadEntryIntoForm(entry, true)}
+                              disabled={submitting}
+                              className="p-1.5 text-slate-500 hover:text-[#0F2942] rounded hover:bg-slate-100 disabled:opacity-50"
+                              title="दोहोर्‍याउनुहोस्"
+                              aria-label={`${entry.subject} दोहोर्‍याउनुहोस्`}
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
                             {confirmDeleteId === entry.id ? (
                               <div className="inline-flex items-center gap-1">
                                 <button

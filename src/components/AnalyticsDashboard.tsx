@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Filter } from 'lucide-react';
+import { Filter, X } from 'lucide-react';
 import {
   COMPLAINT_STAGES,
   FISCAL_QUARTERS,
@@ -63,6 +63,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
   const [heatmapMode, setHeatmapMode] = useState<'calendar' | 'matrix'>('calendar');
   const [hoveredCell, setHoveredCell] = useState<string | null>(null);
+  const [selectedHeatmapDate, setSelectedHeatmapDate] = useState<string | null>(null);
 
   const availableShakhas = useMemo(() => {
     if (profile.role === 'mahashakha') {
@@ -287,6 +288,99 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     });
     return { map, maxMins };
   }, [workloads, selectedYear, filterMahashakha, filterShakha, filterOfficer]);
+
+  const selectedDayWorkloads = useMemo(
+    () =>
+      selectedHeatmapDate
+        ? workloads.filter((entry) => entry.bsDate === selectedHeatmapDate && matchesHierarchy(entry))
+        : [],
+    [workloads, selectedHeatmapDate, filterMahashakha, filterShakha, filterOfficer]
+  );
+  const selectedDayComplaints = useMemo(
+    () =>
+      selectedHeatmapDate
+        ? complaints.filter((entry) => entry.bsDate === selectedHeatmapDate && matchesHierarchy(entry))
+        : [],
+    [complaints, selectedHeatmapDate, filterMahashakha, filterShakha, filterOfficer]
+  );
+
+  const workloadBalance = useMemo(() => {
+    if (profile.role !== 'shakha' && profile.role !== 'mahashakha') return null;
+
+    const groups =
+      profile.role === 'mahashakha'
+        ? (getMahashakhaById(profile.mahashakhaId)?.shakhas || []).map((shakha) => ({
+            id: shakha.id,
+            name: shakha.name,
+          }))
+        : staffList
+            .filter((member) => member.role === 'officer' && member.shakhaId === profile.shakhaId)
+            .map((member) => ({ id: member.uid, name: member.fullName }));
+
+    const groupMap = new Map(
+      groups.map((group) => [
+        group.id,
+        { ...group, minutes: 0, tasks: 0, complaintsReceived: 0, complaintsDisposed: 0 },
+      ])
+    );
+    const inSupervisorHierarchy = (entry: { mahashakhaId: string; shakhaId: string }) =>
+      profile.role === 'mahashakha'
+        ? entry.mahashakhaId === profile.mahashakhaId
+        : entry.shakhaId === profile.shakhaId;
+    const inSupervisorPeriod = (entry: {
+      mahashakhaId: string;
+      shakhaId: string;
+      bsDate: string;
+      bsYear: number;
+      bsMonth: number;
+    }) =>
+      inSupervisorHierarchy(entry) &&
+      matchesTimePeriod(entry.bsDate, entry.bsYear, entry.bsMonth);
+
+    workloads.filter(inSupervisorPeriod).forEach((entry) => {
+      const key = profile.role === 'mahashakha' ? entry.shakhaId : entry.officerId;
+      const group = groupMap.get(key);
+      if (group) {
+        group.minutes += entry.durationMinutes || 0;
+        group.tasks += entry.taskCount || 0;
+      }
+    });
+    complaints.filter(inSupervisorHierarchy).forEach((entry) => {
+      const key = profile.role === 'mahashakha' ? entry.shakhaId : entry.officerId;
+      const group = groupMap.get(key);
+      if (group) {
+        group.complaintsReceived += entry.receivedCount || 0;
+        group.complaintsDisposed += entry.disposedCount || 0;
+      }
+    });
+
+    const rows = Array.from(groupMap.values())
+      .map((group) => ({
+        ...group,
+        pending: Math.max(0, group.complaintsReceived - group.complaintsDisposed),
+      }))
+      .sort((a, b) => b.minutes - a.minutes || b.pending - a.pending);
+    return {
+      rows,
+      maxMinutes: Math.max(1, ...rows.map((row) => row.minutes)),
+      averageMinutes: rows.length
+        ? rows.reduce((total, row) => total + row.minutes, 0) / rows.length
+        : 0,
+      averagePending: rows.length
+        ? rows.reduce((total, row) => total + row.pending, 0) / rows.length
+        : 0,
+    };
+  }, [
+    profile,
+    staffList,
+    workloads,
+    complaints,
+    granularity,
+    selectedYear,
+    selectedMonth,
+    selectedQuarter,
+    selectedDate,
+  ]);
 
   // Officer x Category Matrix Heatmap
   const officerMatrix = useMemo(() => {
@@ -530,6 +624,50 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         </div>
       </div>
 
+      {workloadBalance && (
+        <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">
+              {profile.role === 'mahashakha' ? 'शाखागत कार्यभार सन्तुलन' : 'अधिकृतगत कार्यभार सन्तुलन'}
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">
+              छानिएको अवधिको कार्य समय र क्षेत्रभित्रको कुल बाँकी उजुरीको तुलना · प्रत्यक्ष अद्यावधिक
+            </p>
+          </div>
+          {workloadBalance.rows.length === 0 ? (
+            <p className="text-xs text-slate-500">तुलनाका लागि समूह उपलब्ध छैन।</p>
+          ) : (
+            <div className="space-y-3">
+              {workloadBalance.rows.map((row) => {
+                const highLoad =
+                  row.minutes > workloadBalance.averageMinutes * 1.25 ||
+                  row.pending > workloadBalance.averagePending * 1.25;
+                return (
+                  <div key={row.id} className="grid grid-cols-1 md:grid-cols-[minmax(150px,1fr)_2fr_auto] items-center gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-800 truncate">{row.name}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {formatMinutesNepali(row.minutes)} · {toNepaliDigits(row.tasks)} कार्य
+                      </p>
+                    </div>
+                    <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${highLoad ? 'bg-red-600' : 'bg-[#0F2942]'}`}
+                        style={{ width: `${(row.minutes / workloadBalance.maxMinutes) * 100}%` }}
+                      />
+                    </div>
+                    <div className="text-xs text-slate-700 whitespace-nowrap">
+                      बाँकी उजुरी: <span className="font-semibold">{toNepaliDigits(row.pending)}</span>
+                      {highLoad && <span className="ml-2 text-red-700 font-semibold">उच्च भार</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Charts Row: Time Series + Category Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-white border border-slate-200 rounded-lg p-5 space-y-4">
@@ -695,11 +833,13 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         <div className="p-5 overflow-x-auto">
           {heatmapMode === 'calendar' ? (
             <div className="space-y-3 min-w-[700px]">
-              {hoveredCell && (
-                <div className="text-xs font-medium text-[#0F2942] bg-slate-50 border border-slate-200 rounded px-3 py-1.5 inline-block">
-                  {hoveredCell}
-                </div>
-              )}
+              <div className="h-7 flex items-center overflow-hidden" aria-live="polite">
+                {hoveredCell && (
+                  <span className="max-w-full truncate whitespace-nowrap text-xs font-medium text-[#0F2942] bg-slate-50 border border-slate-200 rounded px-3 py-1.5">
+                    {hoveredCell}
+                  </span>
+                )}
+              </div>
               <div className="space-y-1">
                 {BS_MONTHS.map((mName, mIdx) => {
                   const mNum = mIdx + 1;
@@ -734,12 +874,18 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                           )} कार्य (${formatMinutesNepali(mins)})`;
 
                           return (
-                            <div
+                            <button
+                              type="button"
                               key={dIdx}
                               title={infoText}
+                              aria-label={`${infoText}; दिनका विवरण खोल्नुहोस्`}
+                              aria-pressed={selectedHeatmapDate === fullBs}
+                              onClick={() => setSelectedHeatmapDate(fullBs)}
                               onMouseEnter={() => setHoveredCell(infoText)}
                               onMouseLeave={() => setHoveredCell(null)}
-                              className={`w-4 h-4 rounded-xs border border-white cursor-pointer ${bg}`}
+                              className={`w-4 h-4 rounded-xs border border-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F2942] ${
+                                selectedHeatmapDate === fullBs ? 'ring-2 ring-amber-500' : ''
+                              } ${bg}`}
                             />
                           );
                         })}
@@ -748,6 +894,65 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   );
                 })}
               </div>
+              {selectedHeatmapDate && (
+                <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      {formatBsDateNepali(selectedHeatmapDate)} का विवरण
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedHeatmapDate(null)}
+                      className="p-1 text-slate-500 hover:bg-slate-100 rounded"
+                      aria-label="दिनको विवरण बन्द गर्नुहोस्"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-700 mb-1">दैनिक कार्य</p>
+                    {selectedDayWorkloads.length === 0 ? (
+                      <p className="text-xs text-slate-500">यस दिनको कार्य अभिलेख छैन।</p>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {selectedDayWorkloads.map((entry) => (
+                          <div key={entry.id} className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div>
+                              <p className="font-medium text-slate-800">{entry.subject}</p>
+                              <p className="text-[11px] text-slate-500">
+                                {entry.officerName} · {getCategoryLabel(entry.category)}
+                              </p>
+                            </div>
+                            <span className="text-slate-600 whitespace-nowrap">
+                              {formatMinutesNepali(entry.durationMinutes)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-700 mb-1">उजुरी अभिलेख</p>
+                    {selectedDayComplaints.length === 0 ? (
+                      <p className="text-xs text-slate-500">यस दिनको उजुरी अभिलेख छैन।</p>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {selectedDayComplaints.map((entry) => (
+                          <div key={entry.id} className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div>
+                              <p className="font-medium text-slate-800">{entry.subject}</p>
+                              <p className="text-[11px] text-slate-500">{entry.officerName} · {entry.stage}</p>
+                            </div>
+                            <span className="text-slate-600 whitespace-nowrap">
+                              प्राप्त {toNepaliDigits(entry.receivedCount)} · फर्छ्यौट {toNepaliDigits(entry.disposedCount)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
             </div>
           ) : officerMatrix.length === 0 ? (
             <p className="text-xs text-slate-500 text-center py-6">

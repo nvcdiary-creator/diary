@@ -7,6 +7,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -28,8 +29,8 @@ import {
   StaffProfile,
   UserInvite,
   UserStatus,
-  WorkloadCategory,
   WorkloadEntry,
+  WorkloadEntryInput,
 } from '../types/nvc';
 import { parseBsDate } from '../utils/nepaliBridge';
 import {
@@ -475,40 +476,53 @@ export async function deleteStaffProfileAdmin(targetUid: string): Promise<void> 
 // Workload Entries & Complaint Logs
 // =========================================================================
 
+function scopedRecordQuery(profile: StaffProfile, path: 'workloadEntries' | 'complaintLogs') {
+  const records = collection(db, path);
+  if (profile.role === 'admin') {
+    return query(records, orderBy('bsDate', 'desc'), limit(400));
+  }
+  if (profile.role === 'mahashakha') {
+    return query(records, where('mahashakhaId', '==', profile.mahashakhaId), limit(300));
+  }
+  if (profile.role === 'shakha') {
+    return query(records, where('shakhaId', '==', profile.shakhaId), limit(250));
+  }
+  return query(records, where('officerId', '==', profile.uid), limit(200));
+}
+
+function mapWorkloads(snapshot: { docs: Array<{ id: string; data: () => object }> }) {
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<WorkloadEntry, 'id'>) }))
+    .sort((a, b) => (b.bsDate || '').localeCompare(a.bsDate || ''));
+}
+
+function mapComplaints(snapshot: { docs: Array<{ id: string; data: () => object }> }) {
+  return snapshot.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<ComplaintLog, 'id'>) }))
+    .sort((a, b) => (b.bsDate || '').localeCompare(a.bsDate || ''));
+}
+
 export async function listScopedWorkloadEntries(
   profile: StaffProfile
 ): Promise<WorkloadEntry[]> {
   const path = 'workloadEntries';
   try {
-    let q;
-    if (profile.role === 'admin') {
-      q = query(collection(db, path), orderBy('bsDate', 'desc'), limit(400));
-    } else if (profile.role === 'mahashakha') {
-      q = query(
-        collection(db, path),
-        where('mahashakhaId', '==', profile.mahashakhaId),
-        limit(300)
-      );
-    } else if (profile.role === 'shakha') {
-      q = query(
-        collection(db, path),
-        where('shakhaId', '==', profile.shakhaId),
-        limit(250)
-      );
-    } else {
-      q = query(
-        collection(db, path),
-        where('officerId', '==', profile.uid),
-        limit(200)
-      );
-    }
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => ({ id: d.id, ...(d.data() as Omit<WorkloadEntry, 'id'>) }))
-      .sort((a, b) => (b.bsDate || '').localeCompare(a.bsDate || ''));
+    return mapWorkloads(await getDocs(scopedRecordQuery(profile, path)));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
+}
+
+export function subscribeScopedWorkloadEntries(
+  profile: StaffProfile,
+  onData: (entries: WorkloadEntry[]) => void,
+  onError: (error: Error) => void
+): () => void {
+  return onSnapshot(
+    scopedRecordQuery(profile, 'workloadEntries'),
+    (snap) => onData(mapWorkloads(snap)),
+    onError
+  );
 }
 
 export async function listScopedComplaintLogs(
@@ -516,60 +530,27 @@ export async function listScopedComplaintLogs(
 ): Promise<ComplaintLog[]> {
   const path = 'complaintLogs';
   try {
-    let q;
-    if (profile.role === 'admin') {
-      q = query(collection(db, path), orderBy('bsDate', 'desc'), limit(400));
-    } else if (profile.role === 'mahashakha') {
-      q = query(
-        collection(db, path),
-        where('mahashakhaId', '==', profile.mahashakhaId),
-        limit(300)
-      );
-    } else if (profile.role === 'shakha') {
-      q = query(
-        collection(db, path),
-        where('shakhaId', '==', profile.shakhaId),
-        limit(250)
-      );
-    } else {
-      q = query(
-        collection(db, path),
-        where('officerId', '==', profile.uid),
-        limit(200)
-      );
-    }
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => ({ id: d.id, ...(d.data() as Omit<ComplaintLog, 'id'>) }))
-      .sort((a, b) => (b.bsDate || '').localeCompare(a.bsDate || ''));
+    return mapComplaints(await getDocs(scopedRecordQuery(profile, path)));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 
-export async function createWorkloadEntry(
+export function subscribeScopedComplaintLogs(
   profile: StaffProfile,
-  input: {
-    bsDate: string;
-    category: WorkloadCategory;
-    investigationStage: string;
-    subject: string;
-    ministry: string;
-    province: number;
-    district: string;
-    municipality: string;
-    taskCount: number;
-    durationMinutes: number;
-    remarks: string;
-  }
-): Promise<WorkloadEntry> {
-  const path = 'workloadEntries';
+  onData: (entries: ComplaintLog[]) => void,
+  onError: (error: Error) => void
+): () => void {
+  return onSnapshot(
+    scopedRecordQuery(profile, 'complaintLogs'),
+    (snap) => onData(mapComplaints(snap)),
+    onError
+  );
+}
+
+function normalizeWorkloadInput(input: WorkloadEntryInput) {
   const parsed = parseBsDate(input.bsDate);
-  const payload = {
-    officerId: profile.uid,
-    officerName: clampStr(profile.fullName, 120),
-    mahashakhaId: profile.mahashakhaId,
-    shakhaId: profile.shakhaId,
+  return {
     bsDate: input.bsDate,
     bsYear: clampNum(parsed.year, 2080, 2090),
     bsMonth: clampNum(parsed.month, 1, 12),
@@ -584,6 +565,20 @@ export async function createWorkloadEntry(
     taskCount: clampNum(input.taskCount, 1, 10000),
     durationMinutes: clampNum(input.durationMinutes, 1, 1440),
     remarks: clampStr(input.remarks, 500),
+  };
+}
+
+export async function createWorkloadEntry(
+  profile: StaffProfile,
+  input: WorkloadEntryInput
+): Promise<WorkloadEntry> {
+  const path = 'workloadEntries';
+  const payload = {
+    officerId: profile.uid,
+    officerName: clampStr(profile.fullName, 120),
+    mahashakhaId: profile.mahashakhaId,
+    shakhaId: profile.shakhaId,
+    ...normalizeWorkloadInput(input),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -593,6 +588,21 @@ export async function createWorkloadEntry(
     return { id: ref.id, ...(payload as Omit<WorkloadEntry, 'id'>) };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateWorkloadEntry(
+  entryId: string,
+  input: WorkloadEntryInput
+): Promise<void> {
+  const path = `workloadEntries/${entryId}`;
+  try {
+    await updateDoc(doc(db, 'workloadEntries', entryId), {
+      ...normalizeWorkloadInput(input),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 

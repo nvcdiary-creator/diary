@@ -9,6 +9,7 @@ export type WorkloadCategory =
   | 'meeting_prep'
   | 'correspondence'
   | 'technical_audit'
+  | 'asset_declaration'
   | 'other';
 
 export type ComplaintStage =
@@ -18,7 +19,8 @@ export type ComplaintStage =
   | 'correspondence'
   | 'memo_decision'
   | 'implementation_letter'
-  | 'implementation_followup';
+  | 'implementation_followup'
+  | 'other';
 
 export type TimeGranularity = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'annual';
 
@@ -98,6 +100,21 @@ export interface WorkloadEntry {
   createdAt?: unknown;
   updatedAt?: unknown;
 }
+
+export type WorkloadEntryInput = Pick<
+  WorkloadEntry,
+  | 'bsDate'
+  | 'category'
+  | 'investigationStage'
+  | 'subject'
+  | 'ministry'
+  | 'province'
+  | 'district'
+  | 'municipality'
+  | 'taskCount'
+  | 'durationMinutes'
+  | 'remarks'
+>;
 
 export interface ComplaintLog {
   id: string;

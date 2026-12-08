@@ -11,6 +11,8 @@ import {
   Menu,
   X,
   ShieldAlert,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import { ROLE_LABELS, getShakhaById } from './constants/orgStructure';
@@ -26,6 +28,8 @@ import {
   listUserInvitesAdmin,
   listUserPrivateEmailsAdmin,
   registerUserProfile,
+  subscribeScopedComplaintLogs,
+  subscribeScopedWorkloadEntries,
 } from './services/firestoreService';
 import { ComplaintLog, StaffProfile, UserInvite, WorkloadEntry } from './types/nvc';
 import { formatBsDateNepali, getCurrentBsDate } from './utils/nepaliBridge';
@@ -58,6 +62,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [emblemError, setEmblemError] = useState(false);
   const sampleRecordsCleaned = useRef(false);
 
@@ -135,6 +140,34 @@ export default function App() {
     });
     return unsub;
   }, [loadScopedData]);
+
+  useEffect(() => {
+    if (
+      !profile ||
+      profile.status !== 'active' ||
+      (profile.role !== 'shakha' && profile.role !== 'mahashakha')
+    ) {
+      return;
+    }
+
+    const handleSubscriptionError = (error: Error) => {
+      setAuthError(`प्रत्यक्ष डाटा अद्यावधिक गर्न सकिएन: ${error.message}`);
+    };
+    const stopWorkloads = subscribeScopedWorkloadEntries(
+      profile,
+      setWorkloads,
+      handleSubscriptionError
+    );
+    const stopComplaints = subscribeScopedComplaintLogs(
+      profile,
+      setComplaints,
+      handleSubscriptionError
+    );
+    return () => {
+      stopWorkloads();
+      stopComplaints();
+    };
+  }, [profile]);
 
   useEffect(() => {
     if (
@@ -290,8 +323,18 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Sidebar Desktop */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-3">
+    <aside
+      className={`hidden lg:flex lg:flex-col ${
+        sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
+      } shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen transition-[width] duration-200`}
+    >
+      <div
+        className={`px-3 py-4 border-b border-slate-200 ${
+          sidebarCollapsed
+            ? 'flex flex-col items-center gap-3'
+            : 'flex items-center gap-3'
+        }`}
+      >
           {!emblemError ? (
             <img
               src="/assets/aistudio/emblem_3f8b5b98.webp"
@@ -305,15 +348,35 @@ export default function App() {
               रा.स.के.
             </div>
           )}
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-red-700 leading-none">नेपाल सरकार</p>
-            <p className="text-sm font-bold text-slate-900 truncate mt-1">
-              राष्ट्रिय सतर्कता केन्द्र
-            </p>
-          </div>
+          {!sidebarCollapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold text-red-700 leading-none">नेपाल सरकार</p>
+              <p className="text-sm font-bold text-slate-900 truncate mt-1">
+                राष्ट्रिय सतर्कता केन्द्र
+              </p>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            aria-label={sidebarCollapsed ? 'साइडबार फैलाउनुहोस्' : 'साइडबार संकुचित गर्नुहोस्'}
+            aria-expanded={!sidebarCollapsed}
+            title={sidebarCollapsed ? 'साइडबार फैलाउनुहोस्' : 'साइडबार संकुचित गर्नुहोस्'}
+            className="p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 rounded"
+          >
+            {sidebarCollapsed ? (
+              <ChevronRight className="w-4 h-4" />
+            ) : (
+              <ChevronLeft className="w-4 h-4" />
+            )}
+          </button>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav
+          className={`flex-1 py-4 space-y-1 overflow-y-auto ${
+            sidebarCollapsed ? 'px-2' : 'px-3'
+          }`}
+        >
           {navItems
             .filter((item) => item.show)
             .map((item) => {
@@ -323,42 +386,64 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  title={sidebarCollapsed ? item.label : undefined}
+                  aria-label={item.label}
+                  className={`w-full flex items-center ${
+                    sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
+                  } py-2.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-[#0F2942] text-white'
                       : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
-                  {item.icon}
-                  <span>{item.label}</span>
+                  <span className="shrink-0">{item.icon}</span>
+                  {!sidebarCollapsed && <span>{item.label}</span>}
                 </button>
               );
             })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 space-y-3 bg-slate-50/70">
-          <div className="text-xs">
-            <p className="font-semibold text-slate-900 truncate">{profile.fullName}</p>
-            <p className="text-[11px] text-slate-500 truncate">
-              {profile.role === 'admin'
-                ? ROLE_LABELS.admin
-                : `${profile.designation} · ${ROLE_LABELS[profile.role]}`}
-            </p>
-            {profile.role !== 'admin' && (
-              <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                {getShakhaById(profile.shakhaId)?.name}
+        <div
+          className={`border-t border-slate-200 bg-slate-50/70 ${
+            sidebarCollapsed
+              ? 'p-3 flex flex-col items-center gap-3'
+              : 'p-4 space-y-3'
+          }`}
+        >
+          {!sidebarCollapsed && (
+            <div className="text-xs">
+              <p className="font-semibold text-slate-900 truncate">{profile.fullName}</p>
+              <p className="text-[11px] text-slate-500 truncate">
+                {profile.role === 'admin'
+                  ? ROLE_LABELS.admin
+                  : `${profile.designation} · ${ROLE_LABELS[profile.role]}`}
               </p>
+              {profile.role !== 'admin' && (
+                <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                  {getShakhaById(profile.shakhaId)?.name}
+                </p>
+              )}
+            </div>
+          )}
+          <div
+            className={`text-[11px] text-slate-500 ${
+              sidebarCollapsed
+                ? 'flex justify-center'
+                : 'flex items-center justify-between pt-2 border-t border-slate-200'
+            }`}
+          >
+            {!sidebarCollapsed && (
+              <span className="tabular-nums">{formatBsDateNepali(todayBs)}</span>
             )}
-          </div>
-          <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-[11px] text-slate-500">
-            <span className="tabular-nums">{formatBsDateNepali(todayBs)}</span>
             <button
               type="button"
               onClick={handleSignOut}
+              aria-label="बाहिरिनुहोस्"
+              title="बाहिरिनुहोस्"
               className="inline-flex items-center gap-1 text-red-700 hover:underline font-medium cursor-pointer"
             >
               <LogOut className="w-3 h-3" />
-              बाहिरिनुहोस्
+              {!sidebarCollapsed && 'बाहिरिनुहोस्'}
             </button>
           </div>
         </div>
@@ -448,7 +533,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 w-full p-6">
           {authError && (
             <div
               role="alert"

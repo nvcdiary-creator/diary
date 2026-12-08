@@ -86,6 +86,7 @@ service cloud.firestore {
         'meeting_prep',
         'correspondence',
         'technical_audit',
+        'asset_declaration',
         'other'
       ];
     }
@@ -98,7 +99,8 @@ service cloud.firestore {
         'correspondence',
         'memo_decision',
         'implementation_letter',
-        'implementation_followup'
+        'implementation_followup',
+        'other'
       ];
     }
 
