@@ -45,7 +45,7 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
       <div className="pb-4 border-b border-slate-200">
         <h2 className="text-lg font-bold text-slate-900">महाशाखा, शाखा तथा कर्मचारी विवरण</h2>
         <p className="text-xs text-slate-600 mt-0.5">
-          तपाईंको पहुँच अधिकार अनुसार अन्तर्गतका शाखा, सुपरीवेक्षक र अधिकृतहरूको कार्यबोझ सारांश।
+          शाखा, सुपरीवेक्षक र अधिकृतहरूको कार्यबोझ सारांश।
         </p>
       </div>
 

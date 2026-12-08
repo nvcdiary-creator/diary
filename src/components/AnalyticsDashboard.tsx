@@ -494,7 +494,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         </div>
 
         <div className="p-5">
-          <p className="text-xs font-medium text-slate-500">लगानी भएको कुल कार्य समय</p>
+          <p className="text-xs font-medium text-slate-500">कुल कार्य समय</p>
           <p className="text-2xl font-bold text-[#0F2942] mt-1.5 tabular-nums">
             {formatMinutesNepali(kpis.totalMinutes)}
           </p>
@@ -592,8 +592,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">कार्य श्रेणी अनुसार समय वितरण</h3>
-            <p className="text-xs text-slate-500">७ मुख्य कार्यक्षेत्रमा खर्च भएको समय र कार्य संख्या</p>
+            <h3 className="text-sm font-bold text-slate-900">कार्य प्रकृति अनुसार समय वितरण</h3>
+            <p className="text-xs text-slate-500">मुख्य प्रकृतिको कार्यमा खर्च भएको समय र कार्य संख्या</p>
           </div>
           <div className="space-y-3">
             {categoryStats.map((c) => {
@@ -661,11 +661,11 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">कार्यबोझ घनत्व तापचित्र (Heatmap)</h3>
+            <h3 className="text-sm font-bold text-slate-900">कार्यबोझ घनत्व (Heatmap)</h3>
             <p className="text-xs text-slate-500">
               {heatmapMode === 'calendar'
                 ? `वि.सं. ${toNepaliDigits(selectedYear)} को दैनिक कार्यसम्पादन घनत्व (१२ महिना × ३२ दिन)`
-                : 'अधिकृत र कार्य श्रेणी बीचको कार्यबोझ वितरण म्याट्रिक्स'}
+                : 'अधिकृत र कार्य प्रकृति बीचको कार्यबोझ वितरण म्याट्रिक्स'}
             </p>
           </div>
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md">
@@ -676,7 +676,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 heatmapMode === 'calendar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
               }`}
             >
-              पात्रो तापचित्र (BS)
+              Calendar Heatmap (BS)
             </button>
             {profile.role !== 'officer' && (
               <button

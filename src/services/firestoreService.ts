@@ -128,7 +128,7 @@ export async function bootstrapAdminProfile(
     mahashakhaId: 'mahashakha_1',
     shakhaId: 'shakha_1_a',
     supervisorId: '',
-    supervisorName: 'प्रमुख आयुक्त / सचिव',
+    supervisorName: 'सचिव',
     assignedMinistry: 'सबै मन्त्रालय तथा प्रदेश',
     assignedProvince: 0,
     assignedMinistries: [ALL_MINISTRIES],
@@ -413,7 +413,7 @@ export async function updateStaffProfileAdmin(
       : input.role === 'shakha'
       ? 'महाशाखा प्रमुख'
       : input.role === 'mahashakha'
-      ? 'प्रमुख आयुक्त / सचिव'
+      ? 'सचिव'
       : `${shakhaDef?.name || ''} प्रमुख`;
 
   const batch = writeBatch(db);
