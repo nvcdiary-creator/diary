@@ -196,7 +196,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
       if (ratio > 0.25) return '#34D399';
       return '#D1FAE5';
     }
-    if (ratio > 0.75) return '#0F2942';
+    if (ratio > 0.75) return '#007ACC';
     if (ratio > 0.5) return '#1D4ED8';
     if (ratio > 0.25) return '#60A5FA';
     return '#DBEAFE';
@@ -261,7 +261,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
           onClick={() => setSelectedProvince(0)}
           className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
             selectedProvince === 0
-              ? 'bg-[#0F2942] text-white'
+              ? 'bg-[#007ACC] text-white'
               : 'text-slate-600 hover:bg-slate-200/70'
           }`}
         >
@@ -274,7 +274,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
             onClick={() => setSelectedProvince(Number(num))}
             className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
               selectedProvince === Number(num)
-                ? 'bg-[#0F2942] text-white'
+                ? 'bg-[#007ACC] text-white'
                 : 'text-slate-600 hover:bg-slate-200/70'
             }`}
           >
@@ -324,7 +324,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
                     d={path}
                     fill={getFillColor(val, dimmed)}
                     fillRule="evenodd"
-                    stroke={isSelected || isHovered ? '#0F2942' : '#CBD5E1'}
+                    stroke={isSelected || isHovered ? '#007ACC' : '#CBD5E1'}
                     strokeWidth={isSelected || isHovered ? 1.8 : 0.65}
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
@@ -377,7 +377,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedDistrict(null)}
-                    className="text-xs text-[#0F2942] hover:underline"
+                    className="text-xs text-[#007ACC] hover:underline"
                   >
                     रिसेट
                   </button>

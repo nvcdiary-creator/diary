@@ -66,7 +66,7 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
         </div>
         <div>
           <span className="text-slate-500 block">तोकिएको सुपरीवेक्षक</span>
-          <span className="text-sm font-bold text-[#0F2942] mt-0.5 flex items-center gap-1.5">
+          <span className="text-sm font-bold text-[#007ACC] mt-0.5 flex items-center gap-1.5">
             <UserCheck className="w-4 h-4" />
             {profile.role === 'admin'
               ? 'सचिव'
@@ -104,7 +104,7 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
             <div key={m.id} className="bg-white border border-slate-200 rounded-lg overflow-hidden">
               <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-[#0F2942]" />
+                  <Building2 className="w-4 h-4 text-[#007ACC]" />
                   <h3 className="text-sm font-bold text-slate-900">
                     {m.code}. {m.name}
                   </h3>
@@ -120,7 +120,7 @@ export const StaffHierarchyView: React.FC<StaffHierarchyViewProps> = ({
                   return (
                     <div key={sh.id} className="p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="text-xs font-bold text-[#0F2942]">
+                        <h4 className="text-xs font-bold text-[#007ACC]">
                           {sh.code}) {sh.name}
                         </h4>
                         <span className="text-xs text-slate-500 tabular-nums">

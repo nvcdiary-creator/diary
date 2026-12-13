@@ -32,7 +32,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
                 className="w-11 h-11 object-contain shrink-0"
               />
             ) : (
-              <div className="w-11 h-11 rounded-md bg-[#0F2942] text-white flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-md bg-[#007ACC] text-white flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-6 h-6" />
               </div>
             )}
@@ -52,7 +52,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
       <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <section className="lg:col-span-7 space-y-6">
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-[#0F2942]">
+            <p className="text-xs font-semibold text-[#007ACC]">
               आन्तरिक कार्यसम्पादन तथा कार्यबोझ विश्लेषण पोर्टल
             </p>
             <h2 className="text-3xl font-bold text-slate-900 leading-snug">
@@ -66,7 +66,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
             <div className="bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg p-4 space-y-1.5">
-              <Building2 className="w-4 h-4 text-[#0F2942]" />
+              <Building2 className="w-4 h-4 text-[#007ACC]" />
               <p className="text-sm font-semibold text-slate-900">३ महाशाखा · १३ शाखा</p>
               <p className="text-xs text-slate-600 leading-relaxed">
                 प्रशासन, प्राविधिक परीक्षण र प्रहरी महाशाखाको तहगत संरचना।
@@ -130,7 +130,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
               type="button"
               onClick={onSignIn}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2.5 px-4 py-3 text-sm font-semibold text-white bg-[#0F2942] hover:bg-[#17395B] rounded-md transition-colors disabled:opacity-60 cursor-pointer"
+              className="w-full flex items-center justify-center gap-2.5 px-4 py-3 text-sm font-semibold text-white bg-[#007ACC] hover:bg-[#0063A5] rounded-md transition-colors disabled:opacity-60 cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               {loading ? 'प्रमाणीकरण हुँदैछ...' : 'Google खाताबाट लग-इन गर्नुहोस्'}

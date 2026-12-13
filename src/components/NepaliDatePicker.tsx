@@ -173,10 +173,10 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
         type="button"
         disabled={disabled}
         onClick={toggleCalendar}
-        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942] disabled:bg-slate-100 disabled:text-slate-500 transition-colors"
+        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-md text-slate-900 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007ACC]/20 focus:border-[#007ACC] disabled:bg-slate-100 disabled:text-slate-500 transition-colors"
       >
         <span className="truncate tabular-nums">
-          {value ? `${formatBsDateNepali(value)} (${value})` : 'नेपाली मिति छान्नुहोस्'}
+          {value ? formatBsDateNepali(value) : 'नेपाली मिति छान्नुहोस्'}
         </span>
         <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
       </button>
@@ -193,7 +193,7 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
               width: popoverPosition.width,
             }}
           >
-          <div className="bg-[#0F2942] text-white px-3 py-2.5 flex items-center justify-between gap-2">
+          <div className="bg-[#007ACC] text-white px-3 py-2.5 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={handlePrevMonth}
@@ -269,7 +269,7 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
                     onClick={() => handleSelectDay(day)}
                     className={`h-8 text-xs rounded font-medium tabular-nums transition-colors ${
                       isSelected
-                        ? 'bg-[#0F2942] text-white'
+                        ? 'bg-[#007ACC] text-white'
                         : isToday
                         ? 'bg-amber-50 text-amber-900 border border-amber-300'
                         : isSaturday
@@ -288,7 +288,7 @@ export const NepaliDatePicker: React.FC<NepaliDatePickerProps> = ({
             <button
               type="button"
               onClick={handleToday}
-              className="text-xs font-medium text-[#0F2942] hover:underline"
+              className="text-xs font-medium text-[#007ACC] hover:underline"
             >
               आज ({formatBsDateNepali(todayBs)})
             </button>

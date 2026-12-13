@@ -141,7 +141,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
       <div className="max-w-2xl w-full bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="px-6 py-4 bg-[#0F2942] text-white flex items-center justify-between gap-4">
+        <div className="px-6 py-4 bg-[#007ACC] text-white flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <UserCheck className="w-5 h-5" />
             <div>
@@ -191,7 +191,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="उदा: रामशरण अधिकारी"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#007ACC]/20 focus:border-[#007ACC]"
               />
             </div>
 
@@ -206,7 +206,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
                 placeholder="उदा: शाखा अधिकृत / इन्जिनियर"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#007ACC]/20 focus:border-[#007ACC]"
               />
             </div>
           </div>
@@ -219,7 +219,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
               value={shakhaId}
               disabled={Boolean(pendingInvite)}
               onChange={(e) => setShakhaId(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942] disabled:bg-slate-100"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#007ACC]/20 focus:border-[#007ACC] disabled:bg-slate-100"
             >
               {role === 'admin' && (
                 <option value={NATIONAL_VIGILANCE_CENTER_ID}>
@@ -249,7 +249,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-slate-600">तोकिएको सुपरीवेक्षक (शाखा प्रमुख):</span>
-              <span className="font-semibold text-[#0F2942]">
+              <span className="font-semibold text-[#007ACC]">
                 {leader
                   ? `${leader.chiefName} (${normalizeOfficialTitle(leader.chiefDesignation)})`
                   : `${selectedShakha?.name || 'सम्बन्धित शाखा'} प्रमुख`}
@@ -298,7 +298,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                     required
                     value={assignedMinistries[0] || ''}
                     onChange={(e) => setAssignedMinistries([e.target.value])}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942]"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#007ACC]/20 focus:border-[#007ACC]"
                   >
                     <option value="सबै मन्त्रालय तथा प्रदेश">सबै मन्त्रालय तथा प्रदेश</option>
                     {nepalData.MINISTRIES.map((ministry) => (
@@ -352,7 +352,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                     required
                     value={assignedProvinces[0] ?? 0}
                     onChange={(e) => setAssignedProvinces([Number(e.target.value)])}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/20 focus:border-[#0F2942]"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#007ACC]/20 focus:border-[#007ACC]"
                   >
                     <option value={0}>केन्द्र / सबै प्रदेश</option>
                     {Object.entries(nepalData.PROVINCE).map(([num, name]) => (
@@ -370,7 +370,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#0F2942] hover:bg-[#17395B] rounded-md transition-colors disabled:opacity-60 cursor-pointer"
+              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#007ACC] hover:bg-[#0063A5] rounded-md transition-colors disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'सुरक्षित गरिँदैछ...' : 'खाता सक्रिय गर्नुहोस्'}
             </button>

@@ -186,7 +186,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
         </div>
         <div className="p-4">
           <p className="text-xs text-slate-500">फर्छ्यौट प्रगति दर</p>
-          <p className="text-2xl font-bold text-[#0F2942] mt-1 tabular-nums">
+          <p className="text-2xl font-bold text-[#007ACC] mt-1 tabular-nums">
             {toNepaliDigits(totals.rate)}%
           </p>
         </div>
@@ -225,7 +225,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
             <select
               value={stage}
               onChange={(e) => setStage(e.target.value as ComplaintStage)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {COMPLAINT_LOG_STAGES.map((st) => (
                 <option key={st.id} value={st.id}>
@@ -242,7 +242,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
             <select
               value={ministry}
               onChange={(e) => setMinistry(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {nepalData.MINISTRIES.map((m) => (
                 <option key={m} value={m}>
@@ -263,7 +263,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
               required
               value={receivedCount}
               onChange={(e) => setReceivedCount(Number(e.target.value))}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md tabular-nums focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md tabular-nums focus:outline-none focus:border-[#007ACC]"
             />
           </div>
 
@@ -278,7 +278,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
               required
               value={disposedCount}
               onChange={(e) => setDisposedCount(Number(e.target.value))}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md tabular-nums focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md tabular-nums focus:outline-none focus:border-[#007ACC]"
             />
           </div>
 
@@ -287,7 +287,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
             <select
               value={province}
               onChange={(e) => handleProvinceChange(Number(e.target.value))}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {Object.entries(nepalData.PROVINCE).map(([num, name]) => (
                 <option key={num} value={Number(num)}>
@@ -302,7 +302,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
             <select
               value={district}
               onChange={(e) => handleDistrictChange(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {provinceDistricts.map((d) => (
                 <option key={d} value={d}>
@@ -317,7 +317,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
             <select
               value={municipality}
               onChange={(e) => setMunicipality(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {districtMunicipalities.map((m) => (
                 <option key={m} value={m}>
@@ -338,7 +338,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="उदा: ठेक्का मूल्याङ्कन छानविन तथा निर्णय कार्यान्वयन"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#007ACC]"
             />
           </div>
         </div>
@@ -347,7 +347,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
           <button
             type="submit"
             disabled={submitting || profile.status !== 'active'}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#0F2942] hover:bg-[#17395B] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#007ACC] hover:bg-[#0063A5] rounded-md transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             {submitting ? 'सुरक्षित हुँदैछ...' : 'उजुरी विवरण सुरक्षित गर्नुहोस्'}
@@ -407,7 +407,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="विषय, मन्त्रालय वा जिल्ला खोज्नुहोस्..."
-              className="pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-md w-60 focus:outline-none focus:border-[#0F2942]"
+              className="pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-md w-60 focus:outline-none focus:border-[#007ACC]"
             />
           </div>
         </div>
@@ -446,7 +446,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
                         </div>
                       </td>
                       <td className="py-3 px-4 max-w-xs">
-                        <div className="text-[11px] font-semibold text-[#0F2942]">
+                        <div className="text-[11px] font-semibold text-[#007ACC]">
                           {getStageLabel(log.stage)}
                         </div>
                         <div className="text-slate-800 mt-0.5">{log.subject}</div>

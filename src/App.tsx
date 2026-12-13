@@ -275,7 +275,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="w-full py-2 text-xs font-semibold text-white bg-[#0F2942] rounded-md hover:bg-[#17395B]"
+            className="w-full py-2 text-xs font-semibold text-white bg-[#007ACC] rounded-md hover:bg-[#0063A5]"
           >
             बाहिरिनुहोस्
           </button>
@@ -344,7 +344,7 @@ export default function App() {
               className="w-9 h-9 object-contain shrink-0"
             />
           ) : (
-            <div className="w-9 h-9 rounded bg-[#0F2942] text-white flex items-center justify-center font-bold text-xs shrink-0">
+            <div className="w-9 h-9 rounded bg-[#007ACC] text-white flex items-center justify-center font-bold text-xs shrink-0">
               रा.स.के.
             </div>
           )}
@@ -511,7 +511,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F2942]"
+              className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007ACC]"
               aria-label="मेनु खोल्नुहोस्"
               aria-expanded={mobileNavOpen}
               aria-controls="mobile-navigation"
@@ -530,7 +530,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('workload')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F2942] hover:bg-[#17395B] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#007ACC] hover:bg-[#0063A5] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 नयाँ कार्य प्रविष्टि

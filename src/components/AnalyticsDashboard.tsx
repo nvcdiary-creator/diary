@@ -476,7 +476,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900">कार्यबोझ तथा उजुरी विश्लेषण ड्यासबोर्ड</h2>
           <p className="text-xs text-slate-600 mt-0.5">
-            पहुँच: <span className="font-semibold text-[#0F2942]">{scopeDescriptor}</span>
+            पहुँच: <span className="font-semibold text-[#007ACC]">{scopeDescriptor}</span>
           </p>
         </div>
 
@@ -503,7 +503,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       {/* Filter Bar (BS Timeframe + Role Hierarchy) */}
       <div className="bg-white border border-slate-200/80 shadow-sm rounded-2xl p-4 sm:p-5 flex flex-nowrap items-end gap-3 sm:gap-4 overflow-x-auto">
         <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-700 pb-2 whitespace-nowrap">
-          <Filter className="w-3.5 h-3.5 text-[#0F2942]" />
+          <Filter className="w-3.5 h-3.5 text-[#007ACC]" />
           <span>फिल्टर:</span>
         </div>
 
@@ -524,7 +524,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {Array.from({ length: 11 }, (_, i) => 2080 + i).map((yr) => (
                 <option key={yr} value={yr}>
@@ -541,7 +541,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {BS_MONTHS.map((m, idx) => (
                 <option key={m} value={idx + 1}>
@@ -558,7 +558,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <select
               value={selectedQuarter}
               onChange={(e) => setSelectedQuarter(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {FISCAL_QUARTERS.map((q) => (
                 <option key={q.id} value={q.id}>
@@ -579,7 +579,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 setFilterShakha('all');
                 setFilterOfficer('all');
               }}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               <option value="all">सबै महाशाखा</option>
               {MAHASHAKHA_LIST.map((m) => (
@@ -600,7 +600,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 setFilterShakha(e.target.value);
                 setFilterOfficer('all');
               }}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               <option value="all">सबै शाखा</option>
               {availableShakhas.map((s) => (
@@ -618,7 +618,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <select
               value={filterOfficer}
               onChange={(e) => setFilterOfficer(e.target.value)}
-              className="px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+              className="px-3 py-2 text-xs border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               <option value="all">सबै अधिकृत</option>
               {availableOfficers.map((o) => (
@@ -644,7 +644,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           }}
           aria-label="फिल्टर रिसेट गर्नुहोस्"
           title="फिल्टर रिसेट गर्नुहोस्"
-          className="min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-[#0F2942] hover:bg-slate-50 hover:text-[#0F2942] transition-colors"
+          className="min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-[#007ACC] hover:bg-slate-50 hover:text-[#007ACC] transition-colors"
         >
           <RotateCcw className="w-4 h-4" />
         </button>
@@ -656,7 +656,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           type="button"
           onClick={() => showWorkDetails('छानिएको अवधिका कार्य विवरण', scopedWorkloads)}
           aria-label="छानिएको अवधिका सबै कार्य विवरण खोल्नुहोस्"
-          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F2942]"
+          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007ACC]"
         >
           <p className="text-xs font-medium text-slate-500">सम्पादित कुल कार्य संख्या</p>
           <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
@@ -671,10 +671,10 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           type="button"
           onClick={() => showWorkDetails('छानिएको अवधिका कार्य विवरण', scopedWorkloads)}
           aria-label="छानिएको अवधिको कार्य समय विवरण खोल्नुहोस्"
-          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F2942]"
+          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007ACC]"
         >
           <p className="text-xs font-medium text-slate-500">कुल कार्य समय</p>
-          <p className="text-2xl font-bold text-[#0F2942] mt-1.5 tabular-nums">
+          <p className="text-2xl font-bold text-[#007ACC] mt-1.5 tabular-nums">
             {formatMinutesNepali(kpis.totalMinutes)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
@@ -695,7 +695,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             )
           }
           aria-label="उजुरी प्राप्ति तथा फर्छ्यौटसँग सम्बन्धित कार्य विवरण खोल्नुहोस्"
-          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F2942]"
+          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007ACC]"
         >
           <p className="text-xs font-medium text-slate-500">अवधिगत उजुरी (प्राप्त / फर्छ्यौट)</p>
           <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
@@ -720,7 +720,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             )
           }
           aria-label="बाँकी उजुरीसँग सम्बन्धित कार्य विवरण खोल्नुहोस्"
-          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F2942]"
+          className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007ACC]"
         >
           <p className="text-xs font-medium text-slate-500">जिम्मेवारीमा रहेको बाँकी उजुरी</p>
           <p className="text-2xl font-bold text-red-700 mt-1.5 tabular-nums">
@@ -758,7 +758,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                       showWorkDetails(`${row.name} का कार्य विवरण`, row.entries)
                     }
                     aria-label={`${row.name} का कार्य विवरण खोल्नुहोस्`}
-                    className="w-full text-left grid grid-cols-1 md:grid-cols-[minmax(150px,1fr)_2fr_auto] items-center gap-2 rounded-md p-1 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2942]"
+                    className="w-full text-left grid grid-cols-1 md:grid-cols-[minmax(150px,1fr)_2fr_auto] items-center gap-2 rounded-md p-1 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007ACC]"
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-800 truncate">{row.name}</p>
@@ -768,7 +768,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     </div>
                     <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${highLoad ? 'bg-red-600' : 'bg-[#0F2942]'}`}
+                        className={`h-full rounded-full ${highLoad ? 'bg-red-600' : 'bg-[#007ACC]'}`}
                         style={{ width: `${(row.minutes / workloadBalance.maxMinutes) * 100}%` }}
                       />
                     </div>
@@ -798,7 +798,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             </div>
             <div className="flex items-center gap-3 text-[11px] text-slate-600">
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 bg-[#0F2942] inline-block rounded-xs" /> कार्य
+                <span className="w-2.5 h-2.5 bg-[#007ACC] inline-block rounded-xs" /> कार्य
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="w-2.5 h-2.5 bg-red-600 inline-block rounded-xs" /> प्राप्त उजुरी
@@ -829,13 +829,13 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     type="button"
                     onClick={() => showWorkDetails(`${pt.label} का कार्य विवरण`, periodEntries)}
                     aria-label={`${pt.label} अवधिका कार्य विवरण खोल्नुहोस्`}
-                    className="flex-1 flex flex-col items-center gap-1.5 group rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2942]"
+                    className="flex-1 flex flex-col items-center gap-1.5 group rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007ACC]"
                   >
                     <div className="flex items-end gap-1 h-44 w-full justify-center">
                       <div
                         title={`कार्य: ${pt.tasks}`}
                         style={{ height: `${Math.max(pt.tasks > 0 ? 4 : 0, hTasks)}px` }}
-                        className="w-2.5 bg-[#0F2942] rounded-t-xs transition-all"
+                        className="w-2.5 bg-[#007ACC] rounded-t-xs transition-all"
                       />
                       <div
                         title={`प्राप्त उजुरी: ${pt.received}`}
@@ -877,7 +877,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     )
                   }
                   aria-label={`${c.label} का कार्य विवरण खोल्नुहोस्`}
-                  className="w-full text-left space-y-1 rounded px-1 py-0.5 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2942]"
+                  className="w-full text-left space-y-1 rounded px-1 py-0.5 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007ACC]"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-800">{c.label}</span>
@@ -926,7 +926,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   )
                 }
                 aria-label={`${st.label} चरणका कार्य विवरण खोल्नुहोस्`}
-                className="border border-slate-200 rounded-md p-3 bg-slate-50/50 flex flex-col justify-between gap-2 text-left hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F2942]"
+                className="border border-slate-200 rounded-md p-3 bg-slate-50/50 flex flex-col justify-between gap-2 text-left hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007ACC]"
               >
                 <div className="text-[11px] font-medium text-slate-600 leading-snug">
                   {toNepaliDigits(idx + 1)}. {st.shortLabel}
@@ -937,7 +937,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   </div>
                   <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#0F2942] rounded-full"
+                      className="h-full bg-[#007ACC] rounded-full"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -988,7 +988,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <div className="space-y-3 min-w-[700px]">
               <div className="h-7 flex items-center overflow-hidden" aria-live="polite">
                 {hoveredCell && (
-                  <span className="max-w-full truncate whitespace-nowrap text-xs font-medium text-[#0F2942] bg-slate-50 border border-slate-200 rounded px-3 py-1.5">
+                  <span className="max-w-full truncate whitespace-nowrap text-xs font-medium text-[#007ACC] bg-slate-50 border border-slate-200 rounded px-3 py-1.5">
                     {hoveredCell}
                   </span>
                 )}
@@ -1015,7 +1015,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                             mins === 0
                               ? 'bg-slate-100'
                               : ratio > 0.75
-                              ? 'bg-[#0F2942]'
+                              ? 'bg-[#007ACC]'
                               : ratio > 0.5
                               ? 'bg-blue-700'
                               : ratio > 0.25
@@ -1045,7 +1045,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                               }}
                               onMouseEnter={() => setHoveredCell(infoText)}
                               onMouseLeave={() => setHoveredCell(null)}
-                              className={`w-4 h-4 rounded-xs border border-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F2942] ${
+                              className={`w-4 h-4 rounded-xs border border-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#007ACC] ${
                                 selectedHeatmapDate === fullBs ? 'ring-2 ring-amber-500' : ''
                               } ${bg}`}
                             />
@@ -1146,7 +1146,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                         cnt === 0
                           ? 'bg-slate-50 text-slate-300'
                           : cnt >= 6
-                          ? 'bg-[#0F2942] text-white'
+                          ? 'bg-[#007ACC] text-white'
                           : cnt >= 3
                           ? 'bg-blue-600 text-white'
                           : 'bg-blue-100 text-blue-900';
@@ -1250,7 +1250,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                           </p>
                         </div>
                         <div className="text-left sm:text-right">
-                          <p className="font-semibold tabular-nums text-[#0F2942]">
+                          <p className="font-semibold tabular-nums text-[#007ACC]">
                             {formatMinutesNepali(entry.durationMinutes)}
                           </p>
                           <p className="text-[11px] text-slate-500">

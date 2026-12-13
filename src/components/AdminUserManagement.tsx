@@ -259,7 +259,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
         <button
           type="button"
           onClick={startCreate}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0F2942] hover:bg-[#17395B] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#007ACC] hover:bg-[#0063A5] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <UserPlus className="w-4 h-4" />
           नयाँ प्रयोगकर्ता थप्नुहोस्
@@ -313,7 +313,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="officer@gmail.com"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md disabled:bg-slate-100 focus:outline-none focus:border-[#0F2942]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md disabled:bg-slate-100 focus:outline-none focus:border-[#007ACC]"
               />
             </div>
 
@@ -327,7 +327,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="उदा: हरिकृष्ण पौडेल"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#0F2942]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#007ACC]"
               />
             </div>
 
@@ -341,7 +341,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
                 placeholder="उदा: उपसचिव / शाखा अधिकृत"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#0F2942]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#007ACC]"
               />
             </div>
 
@@ -358,7 +358,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                     setShakhaId(MAHASHAKHA_LIST[0]?.shakhas[0]?.id || '');
                   }
                 }}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
               >
                 <option value="officer">{ROLE_LABELS.officer}</option>
                 <option value="shakha">{ROLE_LABELS.shakha}</option>
@@ -386,7 +386,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                     setShakhaId(e.target.value);
                   }
                 }}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
               >
                 <option value={NATIONAL_VIGILANCE_CENTER_ID} disabled={role !== 'admin'}>
                   {NATIONAL_VIGILANCE_CENTER_NAME}
@@ -416,7 +416,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as UserStatus)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
               >
                 <option value="active">सक्रिय (Active)</option>
                 <option value="inactive">निष्क्रिय (Inactive)</option>
@@ -463,7 +463,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                     required
                     value={assignedMinistries[0] || ''}
                     onChange={(e) => setAssignedMinistries([e.target.value])}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
                   >
                     <option value="सबै मन्त्रालय तथा प्रदेश">सबै मन्त्रालय तथा प्रदेश</option>
                     {nepalData.MINISTRIES.map((ministry) => (
@@ -517,7 +517,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                     required
                     value={assignedProvinces[0] ?? 0}
                     onChange={(e) => setAssignedProvinces([Number(e.target.value)])}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#0F2942]"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
                   >
                     <option value={0}>केन्द्र / सबै प्रदेश</option>
                     {Object.entries(nepalData.PROVINCE).map(([num, name]) => (
@@ -542,7 +542,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#0F2942] hover:bg-[#17395B] rounded-md disabled:opacity-60 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#007ACC] hover:bg-[#0063A5] rounded-md disabled:opacity-60 cursor-pointer"
             >
               {saving ? 'सुरक्षित हुँदैछ...' : 'विवरण सुरक्षित गर्नुहोस्'}
             </button>
@@ -632,7 +632,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                         <button
                           type="button"
                           onClick={() => startEditStaff(s)}
-                          className="p-1.5 text-slate-600 hover:text-[#0F2942] rounded hover:bg-slate-100"
+                          className="p-1.5 text-slate-600 hover:text-[#007ACC] rounded hover:bg-slate-100"
                           title="सम्पादन गर्नुहोस्"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -747,7 +747,7 @@ export const AdminUserManagement: React.FC<AdminUserManagementProps> = ({
                           <button
                             type="button"
                             onClick={() => startEditInvite(inv)}
-                            className="p-1.5 text-slate-600 hover:text-[#0F2942] rounded hover:bg-slate-100"
+                            className="p-1.5 text-slate-600 hover:text-[#007ACC] rounded hover:bg-slate-100"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>

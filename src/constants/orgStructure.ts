@@ -139,7 +139,7 @@ export function getShakhaName(id: string): string | undefined {
 }
 
 export const WORKLOAD_CATEGORIES: { id: WorkloadCategory; label: string; color: string }[] = [
-  { id: 'office_monitoring', label: 'कार्यालय अनुगमन', color: '#0F2942' },
+  { id: 'office_monitoring', label: 'कार्यालय अनुगमन', color: '#007ACC' },
   { id: 'complaint_investigation', label: 'उजुरी छानविन', color: '#B91C1C' },
   { id: 'report_writing', label: 'प्रतिवेदन लेखन', color: '#1D4ED8' },
   { id: 'meeting_prep', label: 'बैठक तयारी', color: '#0F766E' },

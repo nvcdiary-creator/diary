@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   <button
                     type="button"
                     onClick={this.handleReset}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#0F2942] hover:bg-[#17395B] rounded-md transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#007ACC] hover:bg-[#0063A5] rounded-md transition-colors whitespace-nowrap"
                   >
                     <RotateCcw className="w-4 h-4" />
                     पृष्ठ पुनः लोड गर्नुहोस्
