@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Filter, RotateCcw, X } from 'lucide-react';
+import { Filter, RotateCcw, Search, X } from 'lucide-react';
 import {
   COMPLAINT_LOG_STAGES,
   FISCAL_QUARTERS,
@@ -62,6 +62,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   const [filterMahashakha, setFilterMahashakha] = useState<string>('all');
   const [filterShakha, setFilterShakha] = useState<string>('all');
   const [filterOfficer, setFilterOfficer] = useState<string>('all');
+  const [activitySearch, setActivitySearch] = useState('');
 
   const [heatmapMode, setHeatmapMode] = useState<'calendar' | 'matrix'>('calendar');
   const [hoveredCell, setHoveredCell] = useState<string | null>(null);
@@ -76,6 +77,19 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       title,
       entries: [...entries].sort((a, b) => b.bsDate.localeCompare(a.bsDate)),
     });
+  };
+
+  const formatUpdatedAt = (value: unknown) => {
+    if (!value || typeof value !== 'object') return '';
+    const timestamp = value as { toDate?: () => Date; seconds?: number };
+    const date = typeof timestamp.toDate === 'function'
+      ? timestamp.toDate()
+      : typeof timestamp.seconds === 'number'
+      ? new Date(timestamp.seconds * 1000)
+      : null;
+    return date && !Number.isNaN(date.getTime())
+      ? new Intl.DateTimeFormat('ne-NP', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+      : '';
   };
 
   useEffect(() => {
@@ -151,6 +165,42 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       ),
     [workloads, granularity, selectedYear, selectedMonth, selectedQuarter, selectedDate, filterMahashakha, filterShakha, filterOfficer]
   );
+
+  const todayOfficerStatus = useMemo(() => {
+    const todayEntries = workloads.filter((entry) => entry.bsDate === todayBs && matchesHierarchy(entry));
+    return availableOfficers
+      .filter((officer) => officer.status === 'active' && officer.role === 'officer')
+      .map((officer) => ({
+        ...officer,
+        count: todayEntries.filter((entry) => entry.officerId === officer.uid).length,
+      }))
+  }, [workloads, todayBs, availableOfficers, filterMahashakha, filterShakha, filterOfficer]);
+
+  const dailyComparison = useMemo(() => {
+    const inScopeForDate = (date: string) => workloads.filter(
+      (entry) => entry.bsDate === date && matchesHierarchy(entry)
+    );
+    const today = inScopeForDate(todayBs);
+    const yesterday = inScopeForDate(addDaysBs(todayBs, -1));
+    return {
+      todayCount: today.length,
+      yesterdayCount: yesterday.length,
+      todayMinutes: today.reduce((sum, entry) => sum + entry.durationMinutes, 0),
+      yesterdayMinutes: yesterday.reduce((sum, entry) => sum + entry.durationMinutes, 0),
+    };
+  }, [workloads, todayBs, filterMahashakha, filterShakha, filterOfficer]);
+
+  const searchedRecentEntries = useMemo(() => {
+    const query = activitySearch.trim().toLocaleLowerCase();
+    return [...scopedWorkloads]
+      .filter((entry) =>
+        !query ||
+        entry.subject.toLocaleLowerCase().includes(query) ||
+        entry.officerName.toLocaleLowerCase().includes(query) ||
+        getCategoryLabel(entry.category).toLocaleLowerCase().includes(query)
+      )
+      .sort((a, b) => b.bsDate.localeCompare(a.bsDate));
+  }, [scopedWorkloads, activitySearch]);
 
   const scopedComplaints = useMemo(
     () =>
@@ -501,7 +551,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       </div>
 
       {/* Filter Bar (BS Timeframe + Role Hierarchy) */}
-      <div className="bg-white border border-slate-200/80 shadow-sm rounded-2xl p-4 sm:p-5 flex flex-nowrap items-end gap-3 sm:gap-4 overflow-x-auto">
+      <div className="bg-white border border-slate-200/80 shadow-sm rounded-2xl p-4 sm:p-5 flex flex-wrap items-end gap-3 sm:gap-4">
         <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-700 pb-2 whitespace-nowrap">
           <Filter className="w-3.5 h-3.5 text-[#007ACC]" />
           <span>फिल्टर:</span>
@@ -649,6 +699,99 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           <RotateCcw className="w-4 h-4" />
         </button>
       </div>
+
+      {profile.role !== 'officer' && (
+        <>
+        <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">आजको प्रविष्टि अवस्था</h3>
+              <p className="text-xs text-slate-500 mt-0.5">सक्रिय अधिकृतमध्ये आज कार्य दर्ता गरेका</p>
+            </div>
+            <span className="text-xs font-semibold text-slate-700">
+              {toNepaliDigits(todayOfficerStatus.filter((officer) => officer.count > 0).length)} / {toNepaliDigits(todayOfficerStatus.length)} अधिकृत
+            </span>
+          </div>
+          <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+            <span>आज {toNepaliDigits(dailyComparison.todayCount)} प्रविष्टि · {formatMinutesNepali(dailyComparison.todayMinutes)}</span>
+            <span>हिजो {toNepaliDigits(dailyComparison.yesterdayCount)} प्रविष्टि · {formatMinutesNepali(dailyComparison.yesterdayMinutes)}</span>
+          </div>
+          {todayOfficerStatus.length === 0 ? (
+            <p className="text-xs text-slate-500">छनोट गरिएको शाखामा सक्रिय अधिकृत छैनन्।</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {todayOfficerStatus.map((officer) => (
+                <span key={officer.uid} className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ' + (officer.count ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800')}>
+                  <span className={'h-1.5 w-1.5 rounded-full ' + (officer.count ? 'bg-emerald-600' : 'bg-amber-500')} />
+                  {officer.fullName} · {officer.count ? toNepaliDigits(officer.count) + ' कार्य' : 'प्रविष्टि बाँकी'}
+                </span>
+              ))}
+            </div>
+          )}
+          {todayOfficerStatus.some((officer) => !officer.count) && (
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <p className="mb-2 text-[11px] font-semibold text-amber-800">आज प्रविष्टि बाँकी</p>
+              <div className="flex flex-wrap gap-2">
+                {todayOfficerStatus.filter((officer) => !officer.count).map((officer) => (
+                  <span key={officer.uid} className="rounded-md bg-amber-50 px-2.5 py-1 text-[11px] text-amber-900">
+                    {officer.fullName}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">मातहतका अधिकृतका पछिल्ला कार्य</h3>
+              <p className="text-xs text-slate-500 mt-0.5">हाल चयन गरिएको अवधि र शाखा/अधिकृतअनुसार</p>
+            </div>
+            <div className="flex gap-2">
+              {[
+                { label: 'आज', action: () => { setGranularity('daily'); setSelectedDate(todayBs); } },
+                { label: '७ दिन', action: () => { setGranularity('weekly'); setSelectedDate(todayBs); } },
+                { label: 'यो महिना', action: () => { setGranularity('monthly'); setSelectedYear(parsedToday.year); setSelectedMonth(parsedToday.month); } },
+              ].map((preset) => (
+                <button key={preset.label} type="button" onClick={preset.action}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-200 text-slate-700 hover:border-[#007ACC] hover:text-[#007ACC]">
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <label className="relative block w-full sm:w-56">
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)}
+                placeholder="विषय वा अधिकृत खोज्नुहोस्"
+                className="w-full rounded-md border border-slate-300 py-2 pl-8 pr-3 text-xs focus:border-[#007ACC] focus:outline-none" />
+            </label>
+          </div>
+          {searchedRecentEntries.length === 0 ? (
+            <p className="px-5 py-6 text-center text-xs text-slate-500">चयन गरिएको अवधिमा कार्य प्रविष्टि छैन।</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {searchedRecentEntries.slice(0, 8).map((entry) => (
+                <button key={entry.id} type="button"
+                  onClick={() => showWorkDetails(`${entry.officerName} · ${formatBsDateNepali(entry.bsDate)} का कार्य`, [entry])}
+                  className="w-full text-left px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50">
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-slate-900">{entry.subject}</span>
+                    <span className="block text-[11px] text-slate-500 mt-0.5">{entry.officerName} · {formatBsDateNepali(entry.bsDate)} · {getCategoryLabel(entry.category)}</span>
+                  </span>
+                  <span className="text-xs font-semibold text-[#007ACC] whitespace-nowrap">{formatMinutesNepali(entry.durationMinutes)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {searchedRecentEntries.length > 8 && (
+            <button type="button" onClick={() => showWorkDetails('छनोट गरिएको अवधिका सबै कार्य', searchedRecentEntries)}
+              className="w-full border-t border-slate-200 px-4 py-2.5 text-xs font-semibold text-[#007ACC] hover:bg-slate-50">
+              सबै {toNepaliDigits(searchedRecentEntries.length)} अभिलेख हेर्नुहोस्
+            </button>
+          )}
+        </section>
+        </>
+      )}
 
       {/* 4-Column KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
@@ -1183,7 +1326,10 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       </div>
 
       {/* Nepal 77-District Choropleth Map */}
-      <NepalChoroplethMap workloads={scopedWorkloads} complaints={scopedComplaints} />
+      <details className="rounded-xl border border-slate-200 bg-white">
+        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-slate-800">नक्सा विश्लेषण खोल्नुहोस्</summary>
+        <NepalChoroplethMap workloads={scopedWorkloads} complaints={scopedComplaints} />
+      </details>
       {workDetails &&
         createPortal(
           <div
@@ -1232,7 +1378,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     {workDetails.entries.map((entry) => (
                       <article
                         key={entry.id}
-                        className="grid gap-2 py-3 text-xs sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
+                        className="grid gap-2 py-3 text-xs sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]"
                       >
                         <div>
                           <p className="font-semibold text-slate-900">{entry.officerName}</p>
@@ -1257,6 +1403,15 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                             {toNepaliDigits(entry.taskCount)} कार्य
                           </p>
                         </div>
+                        <details className="sm:col-span-3 rounded-md bg-slate-50 px-3 py-2">
+                          <summary className="cursor-pointer text-[11px] font-semibold text-[#007ACC]">पूरा विवरण</summary>
+                          <div className="mt-2 grid gap-2 text-[11px] text-slate-600 sm:grid-cols-2">
+                            <p>मन्त्रालय: {entry.ministry || 'उल्लेख छैन'}</p>
+                            <p>स्थान: {[entry.district, entry.municipality].filter(Boolean).join(', ') || 'उल्लेख छैन'}</p>
+                            <p className="sm:col-span-2">कैफियत: {entry.remarks || 'कैफियत छैन'}</p>
+                            {formatUpdatedAt(entry.updatedAt) && <p className="sm:col-span-2">अन्तिम सम्पादन: {formatUpdatedAt(entry.updatedAt)}</p>}
+                          </div>
+                        </details>
                       </article>
                     ))}
                   </div>

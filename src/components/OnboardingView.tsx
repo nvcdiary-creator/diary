@@ -155,7 +155,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             className="inline-flex items-center gap-1.5 text-xs text-slate-200 hover:text-white px-2.5 py-1.5 rounded border border-white/20"
           >
             <LogOut className="w-3.5 h-3.5" />
-            बाहिरिनुहोस्
+            लग आउट
           </button>
         </div>
 

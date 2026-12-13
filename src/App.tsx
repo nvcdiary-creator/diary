@@ -277,7 +277,7 @@ export default function App() {
             onClick={handleSignOut}
             className="w-full py-2 text-xs font-semibold text-white bg-[#007ACC] rounded-md hover:bg-[#0063A5]"
           >
-            बाहिरिनुहोस्
+            लग आउट
           </button>
         </div>
       </div>
@@ -441,12 +441,12 @@ export default function App() {
             <button
               type="button"
               onClick={handleSignOut}
-              aria-label="बाहिरिनुहोस्"
-              title="बाहिरिनुहोस्"
+              aria-label="लग आउट"
+              title="लग आउट"
               className="inline-flex items-center gap-1 text-red-700 hover:underline font-medium cursor-pointer"
             >
               <LogOut className="w-3 h-3" />
-              {!sidebarCollapsed && 'बाहिरिनुहोस्'}
+              {!sidebarCollapsed && 'लग आउट'}
             </button>
           </div>
         </div>
@@ -497,7 +497,7 @@ export default function App() {
                 className="inline-flex items-center gap-1.5 text-red-700 font-medium"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                बाहिरिनुहोस्
+                लग आउट
               </button>
             </div>
           </aside>

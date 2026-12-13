@@ -53,13 +53,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
         <section className="lg:col-span-7 space-y-6">
           <div className="space-y-3">
             <p className="text-xs font-semibold text-[#007ACC]">
-              आन्तरिक कार्यसम्पादन तथा कार्यबोझ विश्लेषण पोर्टल
+              कार्यबोझ विश्लेषण पोर्टल
             </p>
             <h2 className="text-3xl font-bold text-slate-900 leading-snug">
               दैनिक कार्यबोझ मापन तथा कार्यबोझ विश्लेषण
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
-              केन्द्रका महाशाखा र शाखाहरूको दैनिक कार्यसम्पादन,
+              महाशाखा र शाखाहरूको दैनिक कार्यसम्पादन,
               उजुरी दर्ता र फर्छ्यौटको विवरण।
             </p>
           </div>
@@ -68,27 +68,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
             <div className="bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg p-4 space-y-1.5">
               <Building2 className="w-4 h-4 text-[#007ACC]" />
               <p className="text-sm font-semibold text-slate-900">३ महाशाखा · १३ शाखा</p>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              {/* <p className="text-xs text-slate-600 leading-relaxed">
                 प्रशासन, प्राविधिक परीक्षण र प्रहरी महाशाखाको तहगत संरचना।
-              </p>
+              </p> */}
             </div>
             <div className="bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg p-4 space-y-1.5">
               <Layers className="w-4 h-4 text-red-700" />
               <p className="text-sm font-semibold text-slate-900">४ तहको पहुँच नियन्त्रण</p>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              {/* <p className="text-xs text-slate-600 leading-relaxed">
                 प्रशासक, महाशाखा प्रमुख, शाखा प्रमुख र अधिकृत तहगत सुरक्षा।
-              </p>
+              </p> */}
             </div>
             <div className="bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg p-4 space-y-1.5">
               <BarChart3 className="w-4 h-4 text-blue-700" />
               <p className="text-sm font-semibold text-slate-900">बहुआयामिक विश्लेषण</p>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              {/* <p className="text-xs text-slate-600 leading-relaxed">
                 दैनिक देखि वार्षिक विश्लेषण, Heat-Map र जिल्लाअनुसार विवरण
-              </p>
+              </p> */}
             </div>
           </div>
 
-          <div className="bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg p-5 space-y-3">
+          {/* <div className="bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-900">केन्द्रको महाशाखागत संरचना</h3>
             <div className="divide-y divide-slate-100">
               {MAHASHAKHA_LIST.map((m) => (
@@ -107,7 +107,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
                 </div>
               ))}
             </div>
-          </div>
+          </div> */}
         </section>
 
         <aside className="lg:col-span-5">
@@ -139,7 +139,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
             <div className="pt-2 space-y-2 text-xs text-slate-500">
               <p className="font-medium text-slate-700">पहुँच तथा सुपरीवेक्षण नियम:</p>
               <ul className="space-y-1 list-disc list-inside leading-relaxed">
-                <li>अधिकृतले आफूले प्रविष्ट गरेको कार्य विवरण मात्र</li>
+                <li>युजरले आफूले प्रविष्ट गरेको कार्य विवरण मात्र</li>
                 <li>शाखा प्रमुखले आफ्नो शाखा अन्तर्गतका सबै अधिकृतको कार्यबोझ विश्लेषण</li>
                 <li>महाशाखा प्रमुखले आफ्नो महाशाखा अन्तर्गतका सम्पूर्ण शाखा र अधिकृतको विवरण</li>
               </ul>
@@ -150,7 +150,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSignIn, loading, err
 
       <footer className="bg-white/90 backdrop-blur-sm border-t border-slate-200 py-4 px-6">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>© राष्ट्रिय सतर्कता केन्द्र, सिंहदरबार, काठमाडौं</span>
+          {/* <span>© राष्ट्रिय सतर्कता केन्द्र, सिंहदरबार, काठमाडौं</span> */}
           <span>नेपाली वि.सं.पात्रोमा आधारित</span>
         </div>
       </footer>

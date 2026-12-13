@@ -152,41 +152,16 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
     }
   }, [defaultsKey, ministry, province, district, municipality]);
 
-  const provinceDistricts = useMemo(
-    () => nepalData.DISTRICTS[province] || [],
-    [nepalData, province]
-  );
-
-  const districtMunicipalities = useMemo(
-    () => getMunicipalitiesForDistrict(province, district),
-    [province, district]
-  );
-
-  const handleProvinceChange = (nextProv: number) => {
-    setProvince(nextProv);
-    const dists = nepalData.DISTRICTS[nextProv] || [];
-    const nextDist = dists[0] || '';
-    setDistrict(nextDist);
-    const munis = nextDist ? getMunicipalitiesForDistrict(nextProv, nextDist) : [];
-    setMunicipality(munis[0] || '');
-  };
-
-  const handleDistrictChange = (nextDist: string) => {
-    setDistrict(nextDist);
-    const munis = getMunicipalitiesForDistrict(province, nextDist);
-    setMunicipality(munis[0] || '');
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject.trim()) return;
+    if (category === 'other' && !subject.trim()) return;
     const wasEditing = Boolean(editingEntry);
     const wasDuplicating = duplicatingEntry;
     const input: WorkloadEntryInput = {
       bsDate,
       category,
       investigationStage: category === 'complaint_investigation' ? investigationStage : '',
-      subject: subject.trim(),
+      subject: category === 'other' ? subject.trim() : getCategoryLabel(category),
       ministry,
       province,
       district,
@@ -343,7 +318,7 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900">दैनिक कार्यसम्पादन प्रविष्टि तथा अभिलेख</h2>
           <p className="text-xs text-slate-600 mt-0.5">
-            अधिकृतले दैनिक सम्पादन गरेका कार्यको विषय, कार्य संख्या र लागेको समय वि.सं. मिति अनुसार प्रविष्ट गर्नुहोस्।
+            दैनिक सम्पादन गरेका कार्यको विषय, कार्य संख्या र लागेको समय मिति अनुसार प्रविष्ट गर्नुहोस्।
           </p>
         </div>
         <button
@@ -435,7 +410,11 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
             </label>
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value as WorkloadCategory)}
+              onChange={(e) => {
+                const nextCategory = e.target.value as WorkloadCategory;
+                setCategory(nextCategory);
+                if (nextCategory !== 'other') setSubject('');
+              }}
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
             >
               {WORKLOAD_CATEGORIES.map((c) => (
@@ -503,6 +482,7 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
             </div>
           )}
 
+          {category === 'other' && (
           <div className="md:col-span-3">
             <label className="block text-xs font-medium text-slate-700 mb-1.5">
               कार्य सम्पादन गरेको विषय / विवरण *
@@ -517,51 +497,9 @@ export const WorkloadEntryView: React.FC<WorkloadEntryViewProps> = ({
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#007ACC]"
             />
           </div>
+          )}
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5">प्रदेश *</label>
-            <select
-              value={province}
-              onChange={(e) => handleProvinceChange(Number(e.target.value))}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
-            >
-              {Object.entries(nepalData.PROVINCE).map(([num, name]) => (
-                <option key={num} value={Number(num)}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5">जिल्ला *</label>
-            <select
-              value={district}
-              onChange={(e) => handleDistrictChange(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
-            >
-              {provinceDistricts.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5">स्थानीय तह</label>
-            <select
-              value={municipality}
-              onChange={(e) => setMunicipality(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-[#007ACC]"
-            >
-              {districtMunicipalities.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </div>
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1.5">
