@@ -462,7 +462,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
   const scopeDescriptor =
     profile.role === 'admin'
-      ? 'सम्पूर्ण केन्द्र (३ महाशाखा · १३ शाखा)'
+      ? 'केन्द्र (महाशाखा · शाखा)'
       : profile.role === 'mahashakha'
       ? `${profile.fullName} · ${getMahashakhaById(profile.mahashakhaId)?.name || 'महाशाखा'}`
       : profile.role === 'shakha'
@@ -474,7 +474,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       {/* Header & Controls */}
       <div className="pb-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">कार्यबोझ तथा उजुरी विश्लेषण ड्यासबोर्ड</h2>
+          <h2 className="text-lg font-bold text-slate-900">कार्यबोझ विश्लेषण ड्यासबोर्ड</h2>
           <p className="text-xs text-slate-600 mt-0.5">
             पहुँच: <span className="font-semibold text-[#007ACC]">{scopeDescriptor}</span>
           </p>
@@ -642,8 +642,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             setFilterShakha('all');
             setFilterOfficer('all');
           }}
-          aria-label="फिल्टर रिसेट गर्नुहोस्"
-          title="फिल्टर रिसेट गर्नुहोस्"
+          aria-label="फिल्टर रिसेट"
+          title="फिल्टर रिसेट"
           className="min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-[#007ACC] hover:bg-slate-50 hover:text-[#007ACC] transition-colors"
         >
           <RotateCcw className="w-4 h-4" />
@@ -654,23 +654,23 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         <button
           type="button"
-          onClick={() => showWorkDetails('छानिएको अवधिका कार्य विवरण', scopedWorkloads)}
-          aria-label="छानिएको अवधिका सबै कार्य विवरण खोल्नुहोस्"
+          onClick={() => showWorkDetails('यस अवधिका कार्य विवरण', scopedWorkloads)}
+          aria-label="यस अवधिका सबै कार्य विवरण खोल्नुहोस्"
           className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007ACC]"
         >
-          <p className="text-xs font-medium text-slate-500">सम्पादित कुल कार्य संख्या</p>
+          <p className="text-xs font-medium text-slate-500">सम्पादित कार्य संख्या</p>
           <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
             {toNepaliDigits(kpis.totalTasks)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            छानिएको अवधि · {toNepaliDigits(scopedWorkloads.length)} अभिलेख
+            यस अवधि · {toNepaliDigits(scopedWorkloads.length)} अभिलेख
           </p>
         </button>
 
         <button
           type="button"
-          onClick={() => showWorkDetails('छानिएको अवधिका कार्य विवरण', scopedWorkloads)}
-          aria-label="छानिएको अवधिको कार्य समय विवरण खोल्नुहोस्"
+          onClick={() => showWorkDetails('यस अवधिका कार्य समय विवरण', scopedWorkloads)}
+          aria-label="यस अवधिको कार्य समय विवरण खोल्नुहोस्"
           className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007ACC]"
         >
           <p className="text-xs font-medium text-slate-500">कुल कार्य समय</p>
@@ -690,21 +690,21 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           type="button"
           onClick={() =>
             showWorkDetails(
-              'छानिएको अवधिका उजुरी छानविन कार्य विवरण',
+              'यस अवधिका उजुरी छानविन कार्य',
               scopedWorkloads.filter((entry) => entry.category === 'complaint_investigation')
             )
           }
-          aria-label="उजुरी प्राप्ति तथा फर्छ्यौटसँग सम्बन्धित कार्य विवरण खोल्नुहोस्"
+          aria-label="उजुरी प्राप्ति तथा फर्छ्यौटसँग सम्बन्धित कार्य"
           className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007ACC]"
         >
-          <p className="text-xs font-medium text-slate-500">अवधिगत उजुरी (प्राप्त / फर्छ्यौट)</p>
+          <p className="text-xs font-medium text-slate-500">उजुरी (प्राप्त / फर्छ्यौट)</p>
           <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
             {toNepaliDigits(kpis.periodReceived)}{' '}
             <span className="text-slate-400 font-normal">/</span>{' '}
             <span className="text-emerald-700">{toNepaliDigits(kpis.periodDisposed)}</span>
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            अवधि भित्रको प्राप्ति र फर्छ्यौट
+            प्राप्ति र फर्छ्यौट
           </p>
         </button>
 
@@ -712,14 +712,14 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           type="button"
           onClick={() =>
             showWorkDetails(
-              'जिम्मेवारीअन्तर्गतका उजुरी छानविन कार्य विवरण',
+              'यस अवधिका उजुरी छानविन कार्य',
               workloads.filter(
                 (entry) =>
                   matchesHierarchy(entry) && entry.category === 'complaint_investigation'
               )
             )
           }
-          aria-label="बाँकी उजुरीसँग सम्बन्धित कार्य विवरण खोल्नुहोस्"
+          aria-label="बाँकी उजुरीसँग सम्बन्धित कार्य"
           className="p-5 w-full text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007ACC]"
         >
           <p className="text-xs font-medium text-slate-500">जिम्मेवारीमा रहेको बाँकी उजुरी</p>
@@ -727,7 +727,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             {toNepaliDigits(kpis.netPending)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            खुद संचित बाँकी (प्राप्त − फर्छ्यौट)
+            बाँकी (प्राप्त − फर्छ्यौट)
           </p>
         </button>
       </div>
@@ -739,7 +739,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               {profile.role === 'mahashakha' ? 'शाखागत कार्यभार सन्तुलन' : 'अधिकृतगत कार्यभार सन्तुलन'}
             </h3>
             <p className="text-xs text-slate-500 mt-1">
-              छानिएको अवधिको कार्य समय र क्षेत्रभित्रको कुल बाँकी उजुरीको तुलना · प्रत्यक्ष अद्यावधिक
+              यस अवधिको कार्य समय र क्षेत्रभित्रको कुल बाँकी उजुरीको तुलना · प्रत्यक्ष अद्यावधिक
             </p>
           </div>
           {workloadBalance.rows.length === 0 ? (
@@ -861,7 +861,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-5 space-y-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900">कार्य प्रकृति अनुसार समय वितरण</h3>
-            <p className="text-xs text-slate-500">मुख्य प्रकृतिको कार्यमा खर्च भएको समय र कार्य संख्या</p>
+            <p className="text-xs text-slate-500">खर्च भएको समय र कार्य संख्या</p>
           </div>
           <div className="space-y-3">
             {categoryStats.map((c) => {
@@ -902,7 +902,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
         <div>
           <h3 className="text-sm font-bold text-slate-900">
-            उजुरी छानविन प्रक्रियागत चरण विश्लेषण
+            उजुरी छानविन चरण विश्लेषण
           </h3>
           <p className="text-xs text-slate-500">
             उजुरी इन्ट्री, बैठक पेश, माइन्युट, पत्राचार, टीप्पणी पेश र निर्णय कार्यान्वयनको अवस्था
@@ -925,7 +925,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     )
                   )
                 }
-                aria-label={`${st.label} चरणका कार्य विवरण खोल्नुहोस्`}
+                aria-label={`${st.label} चरणका कार्य विवरण`}
                 className="border border-slate-200 rounded-md p-3 bg-slate-50/50 flex flex-col justify-between gap-2 text-left hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#007ACC]"
               >
                 <div className="text-[11px] font-medium text-slate-600 leading-snug">
@@ -955,7 +955,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <h3 className="text-sm font-bold text-slate-900">कार्यबोझ घनत्व (Heatmap)</h3>
             <p className="text-xs text-slate-500">
               {heatmapMode === 'calendar'
-                ? `वि.सं. ${toNepaliDigits(selectedYear)} को दैनिक कार्यसम्पादन घनत्व (१२ महिना × ३२ दिन)`
+                ? `वि.सं. ${toNepaliDigits(selectedYear)} को दैनिक कार्यसम्पादन घनत्व`
                 : 'अधिकृत र कार्य प्रकृति बीचको कार्यबोझ वितरण म्याट्रिक्स'}
             </p>
           </div>
@@ -1225,7 +1225,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               <div className="max-h-[calc(85vh-5rem)] overflow-y-auto px-5">
                 {workDetails.entries.length === 0 ? (
                   <p className="py-10 text-center text-sm text-slate-500">
-                    यस चयनका लागि कार्य अभिलेख उपलब्ध छैन।
+                    कार्य अभिलेख उपलब्ध छैन।
                   </p>
                 ) : (
                   <div className="divide-y divide-slate-100">

@@ -337,7 +337,7 @@ export const ComplaintLedgerView: React.FC<ComplaintLedgerViewProps> = ({
               maxLength={300}
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="उदा: ठेक्का मूल्याङ्कन छानविन तथा निर्णय कार्यान्वयन"
+              placeholder="उदा: छानविन तथा निर्णय कार्यान्वयन"
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-[#007ACC]"
             />
           </div>

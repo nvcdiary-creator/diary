@@ -355,7 +355,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
               </div>
               <span>उच्च ({toNepaliDigits(maxVal)})</span>
             </div>
-            <span>७७ जिल्ला · अक्षांश/देशान्तर आधारित</span>
+            <span>७७ जिल्ला</span>
           </div>
         </div>
 
@@ -413,7 +413,7 @@ export const NepalChoroplethMap: React.FC<NepalChoroplethMapProps> = ({
             </div>
           ) : (
             <div className="pb-4 border-b border-slate-200 text-xs text-slate-500">
-              नक्साको कुनै जिल्लामा माउस लैजानुहोस् वा क्लिक गरी विस्तृत कार्यबोझ हेर्नुहोस्।
+              जिल्लामा क्लिक गरी विस्तृत कार्यबोझ हेर्नुहोस्।
             </div>
           )}
 
